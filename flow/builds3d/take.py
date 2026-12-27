@@ -21,8 +21,9 @@ def main(home: Path, folder: Path, sha: str) -> None:
         raise SystemExit("missing or wrong: " + ", ".join(f"artifact-type/{f}" for f in bad))
     node = shutil.which("node")
     said = subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip() if node else ""
-    if not said or int(said.lstrip("v").split(".")[0]) < 22:
-        raise SystemExit(f"Node 22 or newer is needed (https://nodejs.org), found {said or 'none'}")
+    least = json.loads(Path(__file__).with_name("extension.json").read_text(encoding="utf-8"))["needs"]["node"]
+    if not said or int(said.lstrip("v").split(".")[0]) < least:
+        raise SystemExit(f"Node {least} or newer is needed (https://nodejs.org), found {said or 'none'}")
     home.mkdir(parents=True, exist_ok=True)
     (home / "ready.json").unlink(missing_ok=True)
     new = home / "engine" / sha[:12]

@@ -46,7 +46,7 @@
     else if (body !== undefined) { init.body = JSON.stringify(body); init.headers = { "Content-Type": "application/json" }; }
     const response = await fetch(url, init);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(data.error || response.status + " " + response.statusText), { need: data.need });
+    if (!response.ok) throw Object.assign(new Error(data.error || response.status + " " + response.statusText), { need: data.need, needs: data.needs });
     return data;
   }
   function fileUrl(rel) { return "/f/" + S.name + "/" + String(rel).split("/").map(encodeURIComponent).join("/"); }
@@ -909,7 +909,7 @@
     function drawWith() {  // the extensions that come on with this agent
       withBox.replaceChildren(...(comes[model.value] || []).filter((x) => way !== "cad" || String(x.stages) !== "cad").map((x) => x.ready ? h("div", { class: "row on" }, dot("pass"),
         h("b", { text: x.name + " activated" }), x.stages.indexOf("cad") >= 0 ? h("span", { class: "sub", text: "Used for the detail design (CAD)" }) : null)
-        : h("div", { class: "row" }, dot("unknown"), h("b", { text: x.name + " available" }), h("span", { class: "sub", text: "Switch it on in the CAD view" }))));
+        : h("div", { class: "row" }, dot("unknown"), h("b", { text: x.name + " available" }), h("span", { class: "sub", text: "Needs a Claude Pro, Max or Ultra plan. Switch it on in the CAD view" }))));
     }
     api("GET", "/api/models").then((r) => {
       model.textContent = "";

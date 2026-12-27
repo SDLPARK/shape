@@ -430,8 +430,8 @@ check("an extension works with a model it names and its later versions, and one 
     "claude-opus-5-6", "claude-opus-5-10", "claude-opus-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "gpt-6.3-astra")] == [True] * 3 + [False] * 4 and EXT.fits({"models": []}, "gpt-6.3-astra"))
 turn = lambda p, on: ask("PUT", f"/api/p/{p}/extensions", {"id": "drawer", "on": on})  # noqa: E731
 st, got = turn("workflow_1", True)
-check("under another agent it is not switched on, and the page is told what it needs", (st, got.get("need"), EXT.on(P.parent / "workflow_1")) == (409, "agent", []) and got["error"]
-      == "Fake needs Claude Opus 5.6 or a later version. The agent of this project is Claude Opus 5.5.", got)
+check("under another agent it is not switched on, and the page is told what it needs", (st, EXT.on(P.parent / "workflow_1")) == (409, []) and got["error"] == "Fake works only when all of these are met."
+      and got["needs"] == [{"key": "agent", "text": "Agent: Claude Opus 5.6 or later", "ok": False, "now": "Claude Opus 5.5"}], got)
 APP.agent_need = lambda model: None
 new = P.parent / "workflow_0"
 check("a change to an agent it does not work with switches it off and says so; back on the first agent it can be switched on", APP.set_agent(new, "gpt-6.1-sol").get("off") == ["Fake"] and EXT.on(new) == []
@@ -445,11 +445,26 @@ OURS, X = ROOT / "flow" / "builds3d", APP.beside("extensions")
 EXT.OWN[:] = X.OWN[:] = [OURS]
 b3 = lambda how, **body: ask(how, "/api/p/workflow_0/extensions", {"id": "builds3d", **body})  # noqa: E731
 row = lambda: ask("GET", "/api/p/workflow_0?fresh")[1]["extensions"]["rows"][0]  # noqa: E731
-st, got = b3("PUT", on=True)
-check("Claude 3D Builds comes with SHAPE; before its setup it is not switched on, and no new project has it on", (st, got["need"], row()["ready"], row()["on"]) == (409, "setup", False, False)
-      and EXT.with_model("claude-opus-5-6", "workflow") == [], got)
+HAS = {"need": None, "how": [], "version": "2.1.300 (Claude Code)", "plan": "pro"}
+met = lambda **k: (setattr(APP, "agent_program", lambda harness: {**HAS, **k}), b3("PUT", on=True)[1]["needs"])[1]  # noqa: E731
+oks = lambda **k: [x["ok"] for x in met(**k) if x["key"] in ("claude", "plan")]  # noqa: E731
+check("Claude 3D Builds comes with SHAPE; before its setup it is not switched on, and no new project has it on", b3("PUT", on=True)[0] == 409 and not row()["ready"] and not row()["on"]
+      and EXT.with_model("claude-opus-5-6", "workflow") == [])
+check("the page is told each thing it needs and whether it is so here", [x["key"] for x in met()] == ["agent", "claude", "plan", "node"] and [oks(), oks(plan="team"), oks(plan="api_key"), oks(plan=None), oks(version="2.1.99"),
+      oks(version="3.0.1"), oks(need="login", plan=None), oks(need="install", version=None, plan=None)] == [[True, True], [True, False], [True, False], [True, None], [False, True], [True, True], [False, None], [False, None]], met())
+met(plan="team")
+check("its setup does not start while something is missing", b3("POST")[0] == 400)
+met()
+sys.path.insert(0, str(ROOT / "flow"))
+import doctor as DOC  # noqa: E402
+keep_doc, DOC.version = (DOC.version, DOC.subprocess.run), lambda cmd: "2.1.300"
+said = lambda t: (setattr(DOC.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": t, "stderr": ""})), DOC.agent("claude", {"claude_bin": "claude"}))[1]  # noqa: E731
+plans = [(x["need"], x["plan"]) for x in map(said, ('{"loggedIn": true, "authMethod": "claude.ai", "subscriptionType": "max"}', '{"loggedIn": true, "authMethod": "api_key"}',
+                                                    '{"loggedIn": true, "authMethod": "claude.ai"}', '{"loggedIn": false, "authMethod": "none"}', "logged in"))]
+DOC.version, DOC.subprocess.run = keep_doc
+check("the plan is read from what Claude Code says of its login", plans == [(None, "max"), (None, "api_key"), (None, None), ("login", None), (None, None)], plans)
 opened, keep_popen = [], APP.subprocess.Popen
-APP.subprocess.Popen = lambda cmd, **k: opened.append((cmd, k))
+APP.subprocess.Popen = lambda cmd, **k: opened.append((cmd, k)) if "setup.md" in str(cmd) else keep_popen(cmd, **k)
 st, got = b3("POST")
 APP.subprocess.Popen = keep_popen
 home = EXT.HOME / "builds3d"
@@ -479,6 +494,8 @@ if shutil.which("node"):
     (TMP / "given").mkdir()
     EXT.tools("cad", TMP / "given")
     check("the agent that draws gets the tool, the language and the words", {f.name for f in (TMP / "given").iterdir()} == {"builds3d.py", "partdown.md", "builds3d.json"} and "builds3d.py" in EXT.prompt("cad"))
+    check("set up, it still asks for an agent it works with", APP.set_agent(new, "gpt-6.1-sol").get("off") == ["Claude 3D Builds"] and [x["ok"] for x in b3("PUT", on=True)[1]["needs"]] == [False, True, True, True]
+          and "off" not in APP.set_agent(new, "claude-opus-5-6") and b3("PUT", on=True)[0] == 200)
     (home / "ready.json").unlink()
     try:
         said = EXT.prompt("cad")

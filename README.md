@@ -29,6 +29,8 @@ Step by step: [install guide](https://shape-docs.shape-docs.workers.dev/install)
 
 **Computer:** Windows or macOS with 16 GB of memory at least and 32 GB recommended (CAD works on about one module per 8 GB at once, at most six; *Modules at once* changes it), about 4 GB of disk for SHAPE and its Python plus 2 to 11 GB per project, and an internet connection for Claude Code or Codex. Isaac Sim tests are optional and run on a separate NVIDIA RTX machine. We run SHAPE on a 6-core PC with 40 GB.
 
+**Claude 3D Builds (optional):** SHAPE can draw the parts to be made with Claude 3D Builds. This works only with Claude Opus 5.6, Sonnet 5.6 or later as the agent, a Claude Pro, Max or Ultra plan, Claude Code 2.1.281 or later logged in with that plan, and Node.js 22 or later. Then switch it on in the CAD view under Detail; the first time, SHAPE brings it from your own Claude account.
+
 ## Citation
 
 S. Park, H.-G. Lee, Y. Oh, J. Han and D.-H. Seo, SHAPE: An Agentic Framework for Intent-Guided Hardware Design with Simulation-Based Evaluation and Refinement for Self-Driving Laboratories, manuscript submitted.

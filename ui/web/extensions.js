@@ -50,7 +50,7 @@
         node.appendChild(h("div", { class: "body stack", style: "gap:8px" }, h("h2", { text: "Extensions" }), rows.map((x) => [
           h("label", { class: "row" }, h("span", { class: "grow" }, h("b", { text: x.name, translate: "no" }), h("div", { class: "sub", text: x.title })),
             look ? null : h("input", { type: "checkbox", role: "switch", "aria-label": x.name, checked: x.on, disabled: A.busy(), title: A.busy() ? A.waitNote() : null, onchange: (e) => set(x.id, e.target) })),
-          how && !x.ready ? h("div", { class: "stack", style: "gap:6px" }, h("div", { class: "row" }, h("span", { class: "spin" }), h("span", { text: "Finish the setup in the Claude Code window. This then switches on by itself." })),
+          how && !x.ready ? h("div", { class: "stack", style: "gap:6px" }, h("div", { class: "row" }, h("span", { class: "spin" }), h("span", { text: "In the Claude Code window, trust the folder and allow what it asks. This then switches on by itself." })),
             h("div", { class: "sub", text: "If no window opened, run these in a terminal." }), h("code", { translate: "no", style: "white-space:pre-wrap;overflow-wrap:anywhere", text: how.join("\n") })) : null,
           !cad && x.on && runs[x.id] ? state(runs[x.id], look) : null]),
         !look && old.length ? [h("div", { class: "row", style: "align-items:baseline" }, A.dot("waiting"),
@@ -61,11 +61,23 @@
       async function set(id, input) {
         if (input.blur) { input.disabled = true; input.blur(); }
         try { S.extensions = (await A.api("PUT", "/api/p/" + encodeURIComponent(S.name) + "/extensions", { id: id, on: input.checked })).extensions; await A.refresh(); } catch (e) {
-          if (e.need === "agent") A.confirmThen(e.message, "Change the agent", U.chat.agent);
-          else if (e.need === "setup") A.confirmThen("Claude 3D Builds comes from your own Claude account (Pro, Max or Ultra). Claude Code opens once and brings it to this computer.", "Open Claude Code", () => setup(id));
-          else A.notify(e.message);
+          if (e.needs) needs(id, e); else A.notify(e.message);
         }
         node.draw();
+      }
+      function needs(id, e) {
+        const no = e.needs.filter((x) => x.ok === false), agent = no.some((x) => x.key === "agent"), dialog = document.getElementById("dialog");
+        const go = (text, then) => h("button", { class: "primary", text: text, onclick: () => { dialog.close(); then(); } });
+        dialog.textContent = "";
+        dialog.className = "";
+        dialog.appendChild(h("div", { class: "stack needs" }, h("b", { text: e.message }),
+          h("ul", { class: "list" }, e.needs.map((x) => h("li", {}, h("div", { class: "row", style: "align-items:baseline" }, A.dot(x.ok ? "pass" : x.ok === false ? "fail" : "unknown"),
+            h("span", { class: "grow" }, h("span", { text: x.text }), x.ok === false && x.how ? h("div", { class: "sub", translate: "no" }, x.how.map((t) => h("div", {}, /^https:/.test(t)
+              ? h("a", { href: t, target: "_blank", rel: "noopener", text: t }) : h("code", { text: t })))) : null), x.ok ? null : h("span", { class: "sub", text: x.now || "unknown" }))))),
+          no.length ? null : h("p", { class: "sub", text: "Claude Code opens once and brings 3D Builds from your account to this computer. This takes a few minutes." }),
+          h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Close", onclick: () => dialog.close() }),
+            agent ? go("Change the agent", U.chat.agent) : no.length ? null : go("Open Claude Code", () => setup(id)))));
+        dialog.showModal();
       }
       async function setup(id) {
         const url = "/api/p/" + encodeURIComponent(S.name), name = S.name;

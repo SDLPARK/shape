@@ -58,7 +58,8 @@ def read(folder: Path) -> dict:
         raise ValueError(f"{', '.join(gone)} not there")
     if not isinstance(env, dict) or any(not NAME.fullmatch(k) or not isinstance(v, str) for k, v in env.items()):
         raise ValueError("env takes names in capitals and text")
-    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "tools": tools, "models": models, "setup": x.get("setup"), "folder": folder}
+    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "tools": tools, "models": models, "setup": x.get("setup"),
+            "needs": x.get("needs") or {}, "folder": folder}
 
 
 def listed() -> tuple[list, list]:

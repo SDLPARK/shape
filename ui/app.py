@@ -148,17 +148,22 @@ def agent_of(root: Path) -> dict:
     return {"key": key, "id": now, "chosen": chosen or None, "priced": M.priced(now)}
 
 
+def agent_program(harness: str) -> dict:
+    """The program of an agent on this computer: its version, the plan it is logged in with, and what is missing. Empty when it cannot be told."""
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--agent", harness], capture_output=True, timeout=120, **POPEN)
+    try:
+        return json.loads(done.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {}
+
+
 def agent_need(model: str) -> dict | None:
     """What is missing on this computer before an agent can run on this model: its program, or the login to it."""
     M = flow_models()
     if M.runner(model):
         return None
-    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--agent", M.harness(model)], capture_output=True, timeout=120, **POPEN)
-    try:
-        got = json.loads(done.stdout.strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        return None
-    return got if got["need"] == "install" or got["need"] and not M.provider(model) else None
+    got = agent_program(M.harness(model))
+    return got if got.get("need") == "install" or got.get("need") and not M.provider(model) else None
 
 
 def set_agent(root: Path, model: str) -> dict:
@@ -1166,24 +1171,32 @@ def agents(again: bool) -> dict:
     return doc
 
 
-def extension_need(root: Path, ext: str) -> str | None:
-    """What to tell the person when the agent of the project is not one the extension works with."""
-    X, now = beside("extensions"), agent_of(root)["id"]
-    x = next((x for x in X.listed()[0] if x["id"] == ext), None)
-    if not x or X.fits(x, now):
-        return None
-    name = {m["id"]: m["name"] for m in flow_models().listing()["models"]}
-    return f"{x['name']} needs {', '.join(name.get(m, m) for m in x['models'])} or a later version. The agent of this project is {name.get(now, now)}."
+def conditions(root: Path, x: dict) -> list[dict]:
+    """What an extension needs, one row each: `ok` (None when it cannot be told), what is there now, and `how` to get it."""
+    X, now, needs, name = beside("extensions"), agent_of(root)["id"], x["needs"], {m["id"]: m["name"] for m in flow_models().listing()["models"]}
+    rows = [{"key": "agent", "text": f"Agent: {', '.join(name.get(m, m) for m in x['models'])} or later", "ok": X.fits(x, now), "now": name.get(now, now)}]
+    number = lambda s: [int(n) for n in re.findall(r"\d+", s or "")[:3]]  # noqa: E731
+    if needs.get("claude"):
+        got = agent_program("claude")
+        plan, there = got.get("plan"), got.get("version")
+        rows.append({"key": "claude", "text": f"Claude Code {needs['claude']} or later, logged in", "now": "not logged in" if got.get("need") == "login" else there or "not found",
+                     "ok": got.get("need") is None and number(there) >= number(needs["claude"]) if got else None, "how": got.get("how") or ["claude update"]})
+        rows.append({"key": "plan", "text": f"Claude plan: {', '.join(p.capitalize() for p in needs['plans'])}", "ok": plan in needs["plans"] if plan else None, "now": plan and plan.capitalize()})
+    if needs.get("node"):
+        node = shutil.which("node")
+        there = subprocess.run([node, "--version"], capture_output=True, timeout=60, **POPEN).stdout.strip() if node else ""
+        rows.append({"key": "node", "text": f"Node.js {needs['node']} or later", "ok": number(there) >= [needs["node"]], "now": there or "not found", "how": ["https://nodejs.org"]})
+    return rows
 
 
-def set_up(ext: str) -> dict:
+def set_up(root: Path, ext: str) -> dict:
     """Opens the person's own Claude Code in a window of its own on the setup of an extension; elsewhere than on Windows the page shows the command."""
     X = beside("extensions")
     x = next((x for x in X.listed()[0] if x["id"] == ext and x["setup"]), None)
     if not x:
         raise ValueError("This extension has no setup.")
-    if need := agent_need(x["models"][0]):
-        raise ValueError(f"{need['program']} is not ready on this computer. Run: " + ", then: ".join(need["how"]))
+    if any(r["ok"] is False for r in conditions(root, x)):
+        raise ValueError(f"{x['name']} works only when all of these are met.")
     cmd, home = X.setup(x, str(beside("paths", True).CFG["claude_bin"]), CFG.python), X.HOME / ext
     if os.name == "nt":
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith("CLAUDE")}
@@ -1760,7 +1773,7 @@ class Handler(BaseHTTPRequestHandler):
             AUTO.wake(root)
             return self.json(now)
         if method == "POST" and what == "extensions":  # the one-time setup of an extension
-            return self.json(set_up(str(json.loads(self.body() or b"{}").get("id"))))
+            return self.json(set_up(root, str(json.loads(self.body() or b"{}").get("id"))))
         if method == "PUT" and what == "extensions":
             if is_example(root) or not extensions_of(root):
                 return self.fail(403, "Extensions cannot be switched on here.")
@@ -1768,10 +1781,10 @@ class Handler(BaseHTTPRequestHandler):
             fresh_status(root)
             if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
                 return self.fail(409, "a command is running in this project")
-            if data.get("on") is True and (need := extension_need(root, str(data.get("id")))):
-                return self.json({"error": need, "need": "agent"}, 409)
-            if data.get("on") is True and any(x["id"] == data.get("id") and not x["ready"] for x in extensions_of(root)["extensions"]["rows"]):
-                return self.json({"error": "", "need": "setup"}, 409)
+            X = beside("extensions")
+            x = next((x for x in X.listed()[0] if x["id"] == data.get("id")), None) if data.get("on") is True else None
+            if x and not (X.ready(x) and X.fits(x, agent_of(root)["id"])):
+                return self.json({"error": f"{x['name']} works only when all of these are met.", "needs": conditions(root, x)}, 409)
             beside("extensions").switch(root, str(data.get("id")), data.get("on") is True)
             fresh_status(root)
             return self.json(extensions_of(root))
