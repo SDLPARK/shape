@@ -79,7 +79,7 @@
       if (m) {
         const cad = m.cad || {}, got = read(cad.trace, cad.version), T = got || {}, ex = T.explain || {}, look = (T.cautions || []).filter((c) => c.status === "needs_check");
         return [back("All modules", () => view3 && view3.pick && view3.pick(null)), h("h3", { class: "what", text: name(m, D) }),
-          h("p", { text: cad.status === "running" ? "The agent is drawing the CAD." : ex.summary ? first(does(m, D) || ex.summary, 260) : cad.trace && !got ? "Reading the CAD." : !m.needs_cad ? "This module needs no new CAD." : cad.status === "failed" ? "The last step failed." : "No CAD yet." }),
+          h("p", { text: cad.status === "running" ? "The agent is drawing the CAD." : ex.summary ? first(does(m, D) || ex.summary, 260) : cad.trace && !got ? "Reading the CAD." : !m.needs_cad ? "This module needs no new CAD." : cad.status === "failed" ? "The last step failed." : cad.status === "done" ? "" : "No CAD yet." }),
           must(waiting("cad", m.id).concat(bad(m).map((p) => ({ text: first(p, 150), go: see("cad", m.id, { tab: "cautions" }) })), found("cad", m.id),
             look.map((c) => ({ text: first(c.problem, 150), go: see("cad", m.id, { tab: "cautions", caution: c.id }) })))),
           T.parts ? h("div", { class: "facts" }, fact(String(T.parts.length), "parts"), fact(String(T.parts.filter((p) => p.source && p.source !== "make").length), "to buy"), fact(String((ex.motions || []).length), "motions")) : null,

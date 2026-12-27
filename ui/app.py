@@ -99,7 +99,7 @@ if r.returncode:
 
 
 LIVE: dict = {}
-EXCERPTS: dict = {}  # id of a packed excerpt -> the name of its file
+EXCERPTS: dict = {}  # id of a packed excerpt -> the name of its file and its ending
 LOADING = threading.Lock()
 STARTED = time.time()
 
@@ -148,17 +148,22 @@ def agent_of(root: Path) -> dict:
     return {"key": key, "id": now, "chosen": chosen or None, "priced": M.priced(now)}
 
 
+def agent_program(harness: str) -> dict:
+    """The program of an agent on this computer: its version, the plan it is logged in with, and what is missing. Empty when it cannot be told."""
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--agent", harness], capture_output=True, timeout=120, **POPEN)
+    try:
+        return json.loads(done.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {}
+
+
 def agent_need(model: str) -> dict | None:
     """What is missing on this computer before an agent can run on this model: its program, or the login to it."""
     M = flow_models()
     if M.runner(model):
         return None
-    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--agent", M.harness(model)], capture_output=True, timeout=120, **POPEN)
-    try:
-        got = json.loads(done.stdout.strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        return None
-    return got if got["need"] == "install" or got["need"] and not M.provider(model) else None
+    got = agent_program(M.harness(model))
+    return got if got.get("need") == "install" or got.get("need") and not M.provider(model) else None
 
 
 def set_agent(root: Path, model: str) -> dict:
@@ -176,7 +181,11 @@ def set_agent(root: Path, model: str) -> dict:
     with open(root / "decisions.jsonl", "a", encoding="utf-8") as fh:
         fh.write(json.dumps({"time": doc["time"], "stage": None, "module": None, "action": "agent", "by": doc["by"], "from": was["id"],
                              "to": new, "result": "applied"}) + "\n")
-    return agent_of(root)
+    X = beside("extensions")
+    off = [x for x in X.active(root) if not X.fits(x, new)] if X else []  # they do not work with the new agent
+    for x in off:
+        X.switch(root, x["id"], False)
+    return {**agent_of(root), **({"off": [x["name"] for x in off]} if off else {})}
 
 
 def git(*args, timeout: int = 30) -> subprocess.CompletedProcess:
@@ -1149,7 +1158,50 @@ def extensions_of(root: Path) -> dict:
     X = beside("extensions")
     rows, errors = X.listed() if X else ([], [])
     on = X.on(root) if rows else []
-    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
+    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version", "stages")}, "on": x["id"] in on, "ready": X.ready(x)} for x in rows], "errors": errors}} if rows or errors else {}
+
+
+def agents(again: bool) -> dict:
+    """The models to choose from, each with the extensions that come on in a new project on it."""
+    doc, X = flow_models().listing(force=again), beside("extensions")
+    rows = [x for x in X.listed()[0] if x["models"]] if X else []
+    for m in doc["models"]:
+        if own := [{"name": x["name"], "stages": x["stages"], "ready": X.ready(x)} for x in rows if X.fits(x, m["id"])]:
+            m["with"] = own
+    return doc
+
+
+def conditions(root: Path, x: dict) -> list[dict]:
+    """What an extension needs, one row each: `ok` (None when it cannot be told), what is there now, and `how` to get it."""
+    X, now, needs, name = beside("extensions"), agent_of(root)["id"], x["needs"], {m["id"]: m["name"] for m in flow_models().listing()["models"]}
+    rows = [{"key": "agent", "text": f"Agent: {', '.join(name.get(m, m) for m in x['models'])} or later", "ok": X.fits(x, now), "now": name.get(now, now)}]
+    number = lambda s: [int(n) for n in re.findall(r"\d+", s or "")[:3]]  # noqa: E731
+    if needs.get("claude"):
+        got = agent_program("claude")
+        plan, there = got.get("plan"), got.get("version")
+        rows.append({"key": "claude", "text": f"Claude Code {needs['claude']} or later, logged in", "now": "not logged in" if got.get("need") == "login" else there or "not found",
+                     "ok": got.get("need") is None and number(there) >= number(needs["claude"]) if got else None, "how": got.get("how") or ["claude update"]})
+        rows.append({"key": "plan", "text": f"Claude plan: {', '.join(p.capitalize() for p in needs['plans'])}", "ok": plan in needs["plans"] if plan else None, "now": plan and plan.capitalize()})
+    if needs.get("node"):
+        node = shutil.which("node")
+        there = subprocess.run([node, "--version"], capture_output=True, timeout=60, **POPEN).stdout.strip() if node else ""
+        rows.append({"key": "node", "text": f"Node.js {needs['node']} or later", "ok": number(there) >= [needs["node"]], "now": there or "not found", "how": ["https://nodejs.org"]})
+    return rows
+
+
+def set_up(root: Path, ext: str) -> dict:
+    """Opens the person's own Claude Code in a window of its own on the setup of an extension; elsewhere than on Windows the page shows the command."""
+    X = beside("extensions")
+    x = next((x for x in X.listed()[0] if x["id"] == ext and x["setup"]), None)
+    if not x:
+        raise ValueError("This extension has no setup.")
+    if any(r["ok"] is False for r in conditions(root, x)):
+        raise ValueError(f"{x['name']} works only when all of these are met.")
+    cmd, home = X.setup(x, str(beside("paths", True).CFG["claude_bin"]), CFG.python), X.HOME / ext
+    if os.name == "nt":
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("CLAUDE")}
+        subprocess.Popen(cmd, cwd=home, env=env, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    return {"opened": os.name == "nt", "how": [f'cd "{home.as_posix()}"', f'claude --model {cmd[2]} "{cmd[-1]}"']}
 
 
 def fresh_status(root: Path) -> None:
@@ -1450,13 +1502,14 @@ class Handler(BaseHTTPRequestHandler):
             tmp.unlink(missing_ok=True)
 
     def save_excerpt(self, root: Path, data: dict) -> dict:
-        """Some modules of the project as one file (excerpt.py); it goes to Downloads by the second step of save_bundle."""
+        """Some modules of the project as one file (excerpt.py), as they are for a company or a person ("direct") or for a website; it goes to Downloads by the second step of save_bundle."""
         import excerpt
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()]
         got = excerpt.make(root, CFG.incoming / f"{made.hex}.pack", [str(m) for m in data.get("modules") or []][:100], str(data.get("title") or ""),
-                           str(data.get("ask") or "")[:4000], str(data.get("kind") or "review"), words)
-        EXCERPTS[str(made)] = "help_" + "_".join(got["modules"][:5])  # the name of the file does not tell the project either
+                           str(data.get("ask") or "")[:4000], str(data.get("kind") or "review"), words, bool(data.get("direct")), bool(data.get("simple")),
+                           [str(k) for k in data.get("keep") or []][:5000], CFG.python)
+        EXCERPTS[str(made)] = ("help_" + "_".join(got["modules"][:5]), ".zip" if got["direct"] else ".shape")  # the name of the file does not tell the project either
         return {"id": str(made), **got}
 
     def save_bundle(self, root: Path, data: dict) -> dict:
@@ -1466,10 +1519,11 @@ class Handler(BaseHTTPRequestHandler):
             if not data.get("save"):
                 tmp.unlink(missing_ok=True)
                 return {}
-            stem = f"{EXCERPTS.pop(str(made), root.name)}_{datetime.now():%Y%m%d_%H%M}"
-            dest, n = downloads() / f"{stem}.shape", 2
+            name, end = EXCERPTS.pop(str(made), (root.name, ".shape"))
+            stem = f"{name}_{datetime.now():%Y%m%d_%H%M}"
+            dest, n = downloads() / f"{stem}{end}", 2
             while dest.exists():
-                dest, n = dest.with_name(f"{stem}_{n}.shape"), n + 1
+                dest, n = dest.with_name(f"{stem}_{n}{end}"), n + 1
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(tmp, dest)
             return {"file": str(dest)}
@@ -1518,7 +1572,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
-            return self.json(flow_models().listing(force="refresh" in query))
+            return self.json(agents("refresh" in query))
         if parts == ["api", "bot"]:
             return self.json({**bot(), "no_icon": not CFG.read_only and not HUB.command().is_file()})
         if parts == ["api", "doctor"]:
@@ -1718,6 +1772,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(now, 409)
             AUTO.wake(root)
             return self.json(now)
+        if method == "POST" and what == "extensions":  # the one-time setup of an extension
+            return self.json(set_up(root, str(json.loads(self.body() or b"{}").get("id"))))
         if method == "PUT" and what == "extensions":
             if is_example(root) or not extensions_of(root):
                 return self.fail(403, "Extensions cannot be switched on here.")
@@ -1725,6 +1781,10 @@ class Handler(BaseHTTPRequestHandler):
             fresh_status(root)
             if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
                 return self.fail(409, "a command is running in this project")
+            X = beside("extensions")
+            x = next((x for x in X.listed()[0] if x["id"] == data.get("id")), None) if data.get("on") is True else None
+            if x and not (X.ready(x) and X.fits(x, agent_of(root)["id"])):
+                return self.json({"error": f"{x['name']} works only when all of these are met.", "needs": conditions(root, x)}, 409)
             beside("extensions").switch(root, str(data.get("id")), data.get("on") is True)
             fresh_status(root)
             return self.json(extensions_of(root))

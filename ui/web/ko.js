@@ -9,14 +9,16 @@
   const lang = sessionStorage.getItem(HERE) || (root.hasAttribute("data-chosen") ? root.lang : local().lang) || guess;
   root.lang = lang;
   if (root.hasAttribute("data-chosen") && local().lang !== lang) localStorage.setItem("shape.chat", JSON.stringify(Object.assign(local(), { lang: lang })));
-  const WORDS = window.SHAPE_KO || {}, SKIP = "#chat,#chat-toast,.lesson,#log-text,textarea,script,style,code,pre,.mono,.chip.id,#project,#lang";
+  const WORDS = window.SHAPE_KO || {}, SKIP = "#chat,#chat-toast,.lesson,#log-text,textarea,script,style,code,pre,.mono,.chip.id,#project,#lang,[translate=no]";
   const LETTERS = /[A-Za-z]{2}/, HANGUL = /[가-힣]/, ATTRS = ["title", "placeholder", "aria-label"];
   // A phrase with {} in it is a pattern. Beside a letter, {} does not go on inside the word.
   const lit = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const PATTERNS = Object.keys(WORDS).filter((k) => k.indexOf("{}") >= 0).sort((a, b) => b.length - a.length).map((k) => {
     const parts = k.split("{}");
-    return [new RegExp("^" + parts.map((p, i) => lit(p) + (i === parts.length - 1 ? "" : /[A-Za-z]$/.test(p) ? "((?:[^A-Za-z].*?)?)" : i === parts.length - 2 && !parts[i + 1] ? "(.*)" : "(.+?)")).join("") + "$"), WORDS[k], k];
+    return [new RegExp("^" + parts.map((p, i) => lit(p) + (i === parts.length - 1 ? "" : /[A-Za-z]$/.test(p) ? "((?:[^A-Za-z].*?)?)" : i === parts.length - 2 && !parts[i + 1] ? "(.*)" : "(.+?)")).join("") + "$"), WORDS[k], k, parts];
   });
+  // The words of a pattern are looked for in their order before it is tried: on a tooltip of thousands of letters a pattern of three {} takes minutes to fail.
+  const may = (t, p) => { let at = 0; return t.startsWith(p[0]) && t.endsWith(p[p.length - 1]) && p.every((x) => { const i = t.indexOf(x, at); at = i + x.length; return i >= 0; }); };
   // The particle that fits the word before it: 이(가), 을(를), 은(는), 과(와), (으)로.
   function closed(c) {
     const n = c.charCodeAt(0) - 0xac00;
@@ -42,8 +44,8 @@
   function one(t) {
     if (own[t]) return own[t];
     if (WORDS[t]) return WORDS[t];
-    for (const [re, to, k] of PATTERNS) {
-      const m = re.exec(t);
+    for (const [re, to, k, parts] of PATTERNS) {
+      const m = may(t, parts) && re.exec(t);
       if (m && m.slice(1).every((x, i) => !/ · /.test(x || "") && fits(x, k, i))) return josa(to.replace(/\{(\d)\}/g, (x, n) => ko(m[n]) || m[n]));
     }
     const lead = /^([‹→←+✓] ?)(.+)$/.exec(t);

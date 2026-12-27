@@ -1520,10 +1520,7 @@ def confirm(p: Path, stage: str, mdir: Path | None, a) -> int:
 
 
 def decision_rows(p: Path) -> list:
-    try:
-        return [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        return []
+    return RI.read_rows(p / "decisions.jsonl")
 
 
 def decisions(p: Path) -> dict:
@@ -1815,10 +1812,14 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
         cs = "failed"
     step = cad_of(mdir, model)
     sec, cost = spent(L, is_cad_tag)
+    try:
+        own = AF.session(md).get("cad_extensions")
+    except (OSError, ValueError):
+        own = None
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
          "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(L, is_cad_tag),
-         "agents": agents(L, is_cad_tag)}
+         "agents": agents(L, is_cad_tag), **({"extensions": own} if own else {})}
     if cs == "failed":
         c["said"] = last_said(L / "run.log")
     try:
@@ -2333,6 +2334,8 @@ def extension_states(p: Path, version: str | None) -> list:
     """The extensions that are on, and what their last run made: out of date when the system, the Isaac Sim result or the extension changed since."""
     out = []
     for x in EXT.active(p):
+        if x["stages"] == ["cad"]:  # it gives the agent a tool, and runs nothing of its own
+            continue
         s = extension_state(p, x)
         st, note, of, plan = s.get("status") or "idle", s.get("note") or None, s.get("of") or {}, s.get("plan") or {}
         if st == "running" and not pid_alive(s.get("pid")):
@@ -2869,6 +2872,8 @@ def new(a) -> int:
     RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, **({"title": a.title} if a.title else {}), "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
                                        "goal": a.goal or ("twin" if entry in ("cad", "photos") else "build"), "web": not a.no_web,
                                        "code": {"commit": RI.code_commit(RI.CODE), "tool_sha256": RI.sha256(Path(__file__))}})
+    for x in EXT.with_model(RI.MODELS[a.model or MODEL], entry):
+        EXT.switch(p, x["id"], True)
     status(p)
     model = facts(p)["model"]
     fix = [RI.module_id(m) for m in modules(p) if revisable(p, m, model)] if mods else []

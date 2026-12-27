@@ -382,6 +382,11 @@ for _ in range(100):
         break
     time.sleep(0.05)
 ask("POST", "/api/p/kit/pages", json.dumps({"groups": ["hiwin|mgn12h", "knf|n84"]}))
+for _ in range(100):
+    instead = rows(ask("GET", "/api/p/kit/get"))["knf|n84"][0]
+    if instead["page"] == "maker" and (instead["direct"] or {}).get("state") not in (None, "looking"):
+        break
+    time.sleep(0.05)
 check("viewer: each product leads to the page where its maker's CAD is downloaded: the one an agent with only the web tools found on the maker's site, "
       "a 3Dfindit search where the catalogue is there, a word that none was found, and none for a page the CAD agent noted that is not there any more; a "
       "page the agent could not open says so unless its file was found, an address that is none is not shown, and no product is looked up twice", {g: (p[0]["page"], p[0]["link"]) for g, p in found.items()} ==
@@ -391,11 +396,6 @@ check("viewer: each product leads to the page where its maker's CAD is downloade
       and {"WebFetch(domain:3dfindit.com)", "WebFetch(domain:*.partcommunity.com)"} <= set(APP.CADPAGE.DENY) and APP.CADPAGE.WEB == ["WebSearch", "WebFetch"], (found, asked))
 check("viewer: a page of the maker is read for the file itself, and the row gets its address", {g: (p[0]["direct"] or {}).get("file") for g, p in found.items() if p[0]["page"] == "maker"}
       == {"hiwin|mgn12h": "https://hiwin.example/f/MGN12H.step"} and APP.read_json(kit / "to_get.json")["direct"]["knf|n84"]["state"] in ("gone", "far"), found)
-for _ in range(100):
-    instead = rows(ask("GET", "/api/p/kit/get"))["knf|n84"][0]
-    if instead["page"] == "maker" and (instead["direct"] or {}).get("state") not in (None, "looking"):
-        break
-    time.sleep(0.05)
 check("viewer: the page the lookup found stands in for the one that is gone, also after it was read", (instead["link"], instead["direct"]["state"]) == ("https://hiwin.example/cad/mgn", "far")
       and rows(ask("GET", "/api/p/kit/get"))["knf|n84"][0]["link"] == "https://hiwin.example/cad/mgn", instead)
 read, ended = APP.get_doc, []

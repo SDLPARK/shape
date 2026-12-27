@@ -175,19 +175,7 @@ def mesh(primitives: list, box_m) -> dict | None:
     return B.pack_mesh([lo[j % 3] + p[j] / 1000 for j in range(len(p))], f)
 
 
-def parse(text) -> dict:
-    m = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        doc = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        return {}
-    return doc if isinstance(doc, dict) else {}
-
-
 def agent():
-    flow = str(UI.parent / "flow")
-    if flow not in sys.path:
-        sys.path.append(flow)
     import review as RV
 
     def ask(folder, model, prompt, rec, cap, turns):
@@ -213,11 +201,12 @@ def draw(held: list, model: str, ask=None) -> dict:
         (folder / "parts.json").write_text(shown, encoding="utf-8")
         try:
             text, out["cost_usd"], out["error"] = (ask or ASK or agent())(folder, model, PROMPT.replace("{parts}", shown), folder / "answer.json", CAP_USD, TURNS)
+            import review as RV
+            answer = RV.said(text)
         except (Exception, SystemExit) as e:  # no agent here, no internet, no usage left: the boxes stand in
-            text, out["error"] = None, f"{type(e).__name__}: {e}"
+            answer, out["error"] = {}, f"{type(e).__name__}: {e}"
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    answer = parse(text)
     for p in held:
         out["meshes"][p["key"]] = mesh(valid(answer.get(p["key"]), size_mm(p["box_m"])), p["box_m"])
     if not out["error"] and not any(out["meshes"].values()):

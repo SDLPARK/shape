@@ -34,14 +34,16 @@ def agent(harness: str, cfg: dict) -> dict:
     name, key, ask, login, install = AGENT[harness]
     found = version([str(cfg[key]), "--version"])
     if not found:
-        return {"program": name, "need": "install", "how": [install, login], "version": None}
+        return {"program": name, "need": "install", "how": [install, login], "version": None, "plan": None}
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("CLAUDE", "CODEX_"))}  # as the sessions run
     try:
         r = subprocess.run([str(cfg[key]), *ask], **QUIET, env=env)
-        out = re.search(r'not logged in|"loggedIn":\s*false', r.stdout + r.stderr, re.I)
+        said = r.stdout + r.stderr
     except (OSError, subprocess.SubprocessError):
-        out = None
-    return {"program": name, "need": "login" if out else None, "how": [login] if out else [], "version": found}
+        said = ""
+    out = re.search(r'not logged in|"loggedIn":\s*false', said, re.I)
+    plan = re.search(r'"subscriptionType":\s*"(\w+)"', said) or re.search(r'"authMethod":\s*"((?!claude\.ai)[^"]+)"', said)  # an API key has no plan
+    return {"program": name, "need": "login" if out else None, "how": [login] if out else [], "version": found, "plan": plan[1] if plan and not out else None}
 
 
 def checks() -> list[dict]:

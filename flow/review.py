@@ -44,14 +44,18 @@ def _key(stage: str, scope: str, model: str, failed: list[dict]) -> str:
     return hashlib.sha256(json.dumps([stage, scope, model, rows]).encode("utf-8")).hexdigest()[:16]
 
 
-def _parse(text: str, ids: set) -> dict:
+def said(text: str | None) -> dict:
+    """The JSON object in the answer of an agent, {} when it holds none."""
     m = re.search(r"\{.*\}", text or "", re.S)
     try:
-        doc = json.loads(m.group(0)) if m else {}
+        return json.loads(m.group(0)) if m else {}
     except ValueError:
         return {}
+
+
+def _parse(text: str, ids: set) -> dict:
     out = {}
-    for x in doc.get("checks") or [] if isinstance(doc, dict) else []:
+    for x in said(text).get("checks") or []:
         if isinstance(x, dict) and str(x.get("id")) in ids and x.get("verdict") in ("violation", "not_a_violation"):
             out[str(x["id"])] = {"verdict": x["verdict"], "reason": str(x.get("reason") or "")[:600]}
     return out

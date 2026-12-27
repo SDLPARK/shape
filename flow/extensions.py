@@ -5,6 +5,9 @@ names another file) lists them:
     {"extensions": [{"path": "C:/.../shape-materials"}]}
 <project>/extensions.json says which are on there: {"on": ["materials"]}. Without the list nothing here does anything.
 
+Those in OWN come with SHAPE. One with a `setup` works after the person's own Claude Code did once what that file says: what it brought is in
+<SHAPE_HOME or ~/.shape>/extensions/<id>, with ready.json when it is complete and tools/ for the agent.
+
 An extension is never imported: its entry runs in a process of its own, `<python> <entry> <command> ...`. Lines `PROGRESS {"done": 0.35,
 "text": "..."}` say how far it is, and its last line is one JSON object, the result."""
 from __future__ import annotations
@@ -12,14 +15,18 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 from pathlib import Path
 
-LOCAL = Path(os.environ.get("SHAPE_EXTENSIONS") or Path(__file__).resolve().parent / "extensions.local.json")
-FILE, SCHEMA, STAGES = "extensions.json", "shape_extension.v1", ("sim", "system")
+HERE = Path(__file__).resolve().parent
+LOCAL = Path(os.environ.get("SHAPE_EXTENSIONS") or HERE / "extensions.local.json")
+OWN = [] if os.environ.get("SHAPE_EXTENSIONS") else [HERE / "builds3d"]
+HOME = Path(os.environ.get("SHAPE_HOME") or Path.home() / ".shape") / "extensions"
+FILE, SCHEMA, STAGES = "extensions.json", "shape_extension.v1", ("cad", "sim", "system")
 ID, NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}"), re.compile(r"[A-Z][A-Z0-9_]*")
 LIMIT_S = {"prompt": 180, "plan": 1800, "run": 12 * 3600}
 TAKEN = {"isaac", "motion", "arm", "items", "scenarios", "diagnosis"}  # folders of the system stage: an extension works in system/<id>
@@ -35,29 +42,37 @@ def read(folder: Path) -> dict:
         raise ValueError(f"the id {x.get('id')!r} cannot be used")
     if bad := [k for k in ("name", "title", "version", "entry") if not (isinstance(x.get(k), str) and x[k].strip())]:
         raise ValueError(f"{', '.join(bad)} missing")
-    for k in ("entry", "python"):
+    for k in ("entry", "python", "setup"):
         if x.get(k) and not (folder / str(x[k])).resolve().is_relative_to(folder.resolve()):
             raise ValueError(f"{k} is outside its folder")
     if not (folder / x["entry"]).is_file():
         raise ValueError(f"{x['entry']} is not there")
-    stages, env = x.get("stages") or [], x.get("env") or {}
+    stages, env, tools, models = x.get("stages") or [], x.get("env") or {}, x.get("tools") or [], x.get("models") or []
     if not isinstance(stages, list) or any(s not in STAGES for s in stages):
-        raise ValueError(f"stages takes {' and '.join(STAGES)}")
+        raise ValueError(f"stages takes {', '.join(STAGES)}")
+    if not isinstance(models, list) or any(not isinstance(m, str) for m in models):
+        raise ValueError("models takes the ids of models")
+    if not isinstance(tools, list) or any(not isinstance(t, str) or not (folder / t).resolve().is_relative_to(folder.resolve()) for t in tools):
+        raise ValueError("tools takes files of its folder")
+    if gone := [t for t in tools if not (folder / t).is_file()]:
+        raise ValueError(f"{', '.join(gone)} not there")
     if not isinstance(env, dict) or any(not NAME.fullmatch(k) or not isinstance(v, str) for k, v in env.items()):
         raise ValueError("env takes names in capitals and text")
-    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "folder": folder}
+    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "tools": tools, "models": models, "setup": x.get("setup"),
+            "needs": x.get("needs") or {}, "folder": folder}
 
 
 def listed() -> tuple[list, list]:
     """The extensions installed on this machine, and what is wrong with the ones that cannot be used."""
+    errors = []
     try:
         paths = [Path(str(x["path"])) for x in json.loads(LOCAL.read_text(encoding="utf-8-sig"))["extensions"]]
     except FileNotFoundError:
-        return [], []
+        paths = []
     except (OSError, ValueError, KeyError, TypeError) as e:
-        return [], [f"{LOCAL.name} cannot be read ({type(e).__name__}: {e})"]
-    rows, errors = {}, []
-    for f in paths:
+        paths, errors = [], [f"{LOCAL.name} cannot be read ({type(e).__name__}: {e})"]
+    rows = {}
+    for f in [*OWN, *paths]:
         try:
             x = read(f)
             if x["id"] in rows:
@@ -66,6 +81,19 @@ def listed() -> tuple[list, list]:
         except (OSError, ValueError) as e:
             errors.append(f"{f.name}: {e}")
     return list(rows.values()), errors
+
+
+def ready(x: dict) -> bool:
+    return not x["setup"] or (HOME / x["id"] / "ready.json").is_file()
+
+
+def setup(x: dict, claude: str, python: str = sys.executable) -> list:
+    """The command that sets an extension up: the person's own Claude Code, in the folder of the extension, on the words of its setup file."""
+    home = HOME / x["id"]
+    home.mkdir(parents=True, exist_ok=True)
+    take = " ".join(f'"{Path(p).as_posix()}"' for p in (python, x["folder"] / "take.py", home))
+    (home / "setup.md").write_text((x["folder"] / x["setup"]).read_text(encoding="utf-8").replace("{command}", take), encoding="utf-8")
+    return [claude, "--model", x["models"][0], "Do what setup.md in this folder says."]
 
 
 def on(project: Path) -> list:
@@ -79,10 +107,23 @@ def on(project: Path) -> list:
 def switch(project: Path, ext: str, to: bool) -> None:
     if ext not in [x["id"] for x in listed()[0]]:
         raise ValueError("This extension is not installed.")
+    if to and not all(ready(x) for x in listed()[0] if x["id"] == ext):
+        raise ValueError("This extension is not set up on this computer.")
     f = Path(project) / FILE
     tmp = f.with_name(f.name + ".tmp")
     tmp.write_text(json.dumps({"on": sorted({*on(project), ext} if to else {*on(project)} - {ext})}), encoding="utf-8")
     os.replace(tmp, f)
+
+
+def fits(x: dict, model: str) -> bool:
+    """Whether an extension works with this model: one that it names or a later version of it, and any model when it names none."""
+    split = [(re.sub(r"[\d.-]", "", m), [int(n) for n in re.findall(r"\d+", m)]) for m in (model, *x["models"])]
+    return len(split) == 1 or any(name == split[0][0] and version <= split[0][1] for name, version in split[1:])
+
+
+def with_model(model: str, entry: str) -> list:
+    """The extensions that come on in a new project on this model. A project that starts from a finished CAD has none of the CAD stage."""
+    return [x for x in listed()[0] if x["models"] and ready(x) and fits(x, model) and (entry != "cad" or x["stages"] != ["cad"])]
 
 
 def active(project: Path) -> list:
@@ -107,6 +148,14 @@ def bind(project: Path) -> None:
 
 def bound(stage: str) -> list:
     return sorted(x["id"] for x in _BOUND["rows"] if stage in x["stages"])
+
+
+def tools(stage: str, to: Path) -> None:
+    """The files the extensions of this process's project give the agent of a stage, beside the tools of SHAPE."""
+    for x in _BOUND["rows"]:
+        if stage in x["stages"]:
+            for t in [*(x["folder"] / t for t in x["tools"]), *(HOME / x["id"]).glob("tools/*")]:
+                shutil.copy2(t, to / t.name)
 
 
 def python_of(x: dict) -> str:
@@ -178,6 +227,8 @@ def prompt(stage: str) -> str:
     out = []
     for x in _BOUND["rows"]:
         if stage in x["stages"]:
+            if not ready(x):
+                raise SystemExit(f"{x['name']} is on in this project but not set up on this computer. Switch it off and on again in the CAD view.")
             r = call(x, "prompt", _BOUND["project"], "--stage", stage)
             if not r["ok"]:
                 raise SystemExit(f"The extension {x['name']} could not provide instructions for the agent ({r['why']}). Fix the extension or switch it off for this project.")

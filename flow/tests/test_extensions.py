@@ -162,7 +162,7 @@ check("without a list `extension` runs nothing and says so", rc == 1 and "Instal
 # What is installed.
 fake = folder("fake")
 bad = [folder("b_schema", schema="v0"), folder("b_id", id="Bad Id"), folder("b_isaac", id="isaac"), folder("b_entry", entry="none.py"), folder("b_out", entry="../fake/ext.py"),
-       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["cad"]), folder("b_title", title=None), folder("b_twice")]
+       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["paint"]), folder("b_tool", tools=["gone.py"]), folder("b_tool2", tools=["../one.py"]), folder("b_title", title=None), folder("b_models", models="claude-opus-5-6"), folder("b_twice")]
 install(fake, *bad, TMP / "nowhere")
 rows, errors = EXT.listed()
 check("an extension with a good extension.json is taken, and each other one says what is wrong with it", [x["id"] for x in rows] == ["fake"] and len(errors) == len(bad) + 1
@@ -193,6 +193,29 @@ for tag in ("chat0_1", "prep1", "chatc1_1"):
 check("its words stand at the end of the instructions of the simulation agent, not of the CAD agent",
       [p for _, p in seen] == ["Do it.", "Do it.\n\nFAKE WORDS for sim", "Do it.\n\nFAKE WORDS for sim"], seen)
 check("the session keeps which extensions it was told about", AF.session(md)["extensions"] == ["fake"])
+
+# One of the CAD stage: words and tools for the sessions that draw, nothing else.
+pen = folder("pen", id="pen", stages=["cad"], env=None, tools=["pen.py"])
+(pen / "pen.py").write_text("ink = 1", encoding="utf-8")
+install(fake, pen)
+no_pen, said, keep_edit = FLOW.status(P), len(seen), RI.cad_edit
+EXT.switch(P, "pen", True)
+EXT.bind(P)
+RI.cad_edit = lambda md_, tag=None: str(tag).startswith(("round0", "chat0", "chat2"))
+for tag in ("round0_more_1", "chat0_2", "chat2_9", "prep1"):
+    AF.run(md, mdir, "opus", 1, "Do it.", tag, quiet)
+RI.cad_edit = keep_edit
+check("an extension of the CAD stage speaks to the sessions that draw the CAD, and gives them its tools", [p for _, p in seen[said:]]
+      == ["Do it.\n\nFAKE WORDS for cad"] * 2 + ["Do it.\n\nFAKE WORDS for sim\n\nFAKE WORDS for cad", "Do it.\n\nFAKE WORDS for sim"] and (md / "tools" / "pen.py").is_file(), seen[said:])
+row = FLOW.status(P)
+check("the CAD says that it took part; no model is out of date for it and the system runs nothing of it", AF.session(md)["cad_extensions"] == ["pen"]
+      and row["modules"][0]["cad"]["extensions"] == ["pen"] and row["modules"][0]["sim"] == no_pen["modules"][0]["sim"]
+      and [x["id"] for x in row["extensions"]] == ["fake"], row.get("extensions"))
+EXT.switch(P, "pen", False)
+install(fake)
+EXT.bind(P)
+RI.write_json(md / "logs" / "session.json", {k: v for k, v in AF.session(md).items() if k != "cad_extensions"})
+del seen[said:]
 (P / "how.txt").write_text("no prompt")
 try:
     AF.run(md, mdir, "opus", 1, "Do it.", "prep1", quiet)
@@ -377,7 +400,7 @@ def ask(method, path, body=None):
 
 EXT.switch(P, "fake", False)
 got = ask("GET", "/api/p/one")[1]
-check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "on": False}], "errors": []}, got.get("extensions"))
+check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "stages": ["sim", "system"], "on": False, "ready": True}], "errors": []}, got.get("extensions"))
 st, got = ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})
 check("the page switches it on, and the state of the project follows", st == 200 and got["extensions"]["rows"][0]["on"] and RI.read_json(P / "project.json")["extensions"][0]["id"] == "fake", got)
 check("an extension that is not installed is refused", ask("PUT", "/api/p/one/extensions", {"id": "other", "on": True})[0] == 400 and EXT.on(P) == ["fake"])
@@ -393,10 +416,93 @@ check("nothing is switched while a command runs", ask("PUT", "/api/p/one/extensi
 APP.JOB.state = keep_state
 index = {**RI.read_json(P / "project.json"), "extensions": [{"id": "fake", "status": "running"}]}
 check("a shared file does not say that an extension runs", json.loads(APP.BUNDLE.at_rest(json.dumps(index).encode()))["extensions"][0]["status"] == "idle")
+install(fake, folder("drawer", id="drawer", stages=["cad"], models=["claude-opus-5-6"]))
+rows = {m["id"]: m.get("with") for m in ask("GET", "/api/models")[1]["models"]}
+check("the page is told which extensions come on with a model", rows["claude-opus-5-6"] == [{"name": "Fake", "stages": ["cad"], "ready": True}] and not any(v for k, v in rows.items() if k != "claude-opus-5-6"), rows)
+APP.CFG.incoming = TMP / "incoming"
+APP.CFG.incoming.mkdir()
+made = {(m, e): (ask("POST", "/api/projects", {"name": f"{e} {i}", "model": m, "entry": e, **more}), EXT.on(P.parent / f"{e}_{i}"))
+        for i, (m, e, more) in enumerate((("claude-opus-5-6", "workflow", {}), ("claude-opus-5-5", "workflow", {}), ("claude-opus-5-6", "description", {"text": "A block.", "module_name": "block"})))}
+check("a new project on that model has it on, one on another model has not", [x[1] for x in made.values()] == [["drawer"], [], ["drawer"]], made)
+check("a project that starts from a finished CAD has none of the CAD stage", EXT.with_model("claude-opus-5-6", "cad") == [])
+drawer = {"models": ["claude-opus-5-6"]}
+check("an extension works with a model it names and its later versions, and one that names none with any", [EXT.fits(drawer, m) for m in (
+    "claude-opus-5-6", "claude-opus-5-10", "claude-opus-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "gpt-6.3-astra")] == [True] * 3 + [False] * 4 and EXT.fits({"models": []}, "gpt-6.3-astra"))
+turn = lambda p, on: ask("PUT", f"/api/p/{p}/extensions", {"id": "drawer", "on": on})  # noqa: E731
+st, got = turn("workflow_1", True)
+check("under another agent it is not switched on, and the page is told what it needs", (st, EXT.on(P.parent / "workflow_1")) == (409, []) and got["error"] == "Fake works only when all of these are met."
+      and got["needs"] == [{"key": "agent", "text": "Agent: Claude Opus 5.6 or later", "ok": False, "now": "Claude Opus 5.5"}], got)
+APP.agent_need = lambda model: None
+new = P.parent / "workflow_0"
+check("a change to an agent it does not work with switches it off and says so; back on the first agent it can be switched on", APP.set_agent(new, "gpt-6.1-sol").get("off") == ["Fake"] and EXT.on(new) == []
+      and "off" not in APP.set_agent(new, "claude-opus-5-6") and turn("workflow_0", True)[0] == 200 and EXT.on(new) == ["drawer"])
 LIST.unlink()
 got = ask("GET", "/api/p/one?fresh")[1]
 check("without a list the page is told nothing of extensions, and the switch is refused", "extensions" not in got and "extensions" not in got["project"]
       and ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})[0] == 403)
+
+OURS, X = ROOT / "flow" / "builds3d", APP.beside("extensions")
+EXT.OWN[:] = X.OWN[:] = [OURS]
+b3 = lambda how, **body: ask(how, "/api/p/workflow_0/extensions", {"id": "builds3d", **body})  # noqa: E731
+row = lambda: ask("GET", "/api/p/workflow_0?fresh")[1]["extensions"]["rows"][0]  # noqa: E731
+HAS = {"need": None, "how": [], "version": "2.1.300 (Claude Code)", "plan": "pro"}
+met = lambda **k: (setattr(APP, "agent_program", lambda harness: {**HAS, **k}), b3("PUT", on=True)[1]["needs"])[1]  # noqa: E731
+oks = lambda **k: [x["ok"] for x in met(**k) if x["key"] in ("claude", "plan")]  # noqa: E731
+check("Claude 3D Builds comes with SHAPE; before its setup it is not switched on, and no new project has it on", b3("PUT", on=True)[0] == 409 and not row()["ready"] and not row()["on"]
+      and EXT.with_model("claude-opus-5-6", "workflow") == [])
+check("the page is told each thing it needs and whether it is so here", [x["key"] for x in met()] == ["agent", "claude", "plan", "node"] and [oks(), oks(plan="team"), oks(plan="api_key"), oks(plan=None), oks(version="2.1.99"),
+      oks(version="3.0.1"), oks(need="login", plan=None), oks(need="install", version=None, plan=None)] == [[True, True], [True, False], [True, False], [True, None], [False, True], [True, True], [False, None], [False, None]], met())
+met(plan="team")
+check("its setup does not start while something is missing", b3("POST")[0] == 400)
+met()
+sys.path.insert(0, str(ROOT / "flow"))
+import doctor as DOC  # noqa: E402
+keep_doc, DOC.version = (DOC.version, DOC.subprocess.run), lambda cmd: "2.1.300"
+said = lambda t: (setattr(DOC.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": t, "stderr": ""})), DOC.agent("claude", {"claude_bin": "claude"}))[1]  # noqa: E731
+plans = [(x["need"], x["plan"]) for x in map(said, ('{"loggedIn": true, "authMethod": "claude.ai", "subscriptionType": "max"}', '{"loggedIn": true, "authMethod": "api_key"}',
+                                                    '{"loggedIn": true, "authMethod": "claude.ai"}', '{"loggedIn": false, "authMethod": "none"}', "logged in"))]
+DOC.version, DOC.subprocess.run = keep_doc
+check("the plan is read from what Claude Code says of its login", plans == [(None, "max"), (None, "api_key"), (None, None), ("login", None), (None, None)], plans)
+opened, keep_popen = [], APP.subprocess.Popen
+APP.subprocess.Popen = lambda cmd, **k: opened.append((cmd, k)) if "setup.md" in str(cmd) else keep_popen(cmd, **k)
+st, got = b3("POST")
+APP.subprocess.Popen = keep_popen
+home = EXT.HOME / "builds3d"
+words = (home / "setup.md").read_text(encoding="utf-8")
+check("its setup opens the person's Claude Code on words that name the check and its place", st == 200 and got["opened"] == (os.name == "nt") == bool(opened) and len(got["how"]) == 2
+      and "take.py" in words and home.as_posix() in words and "{command}" not in words and not any(k.startswith("CLAUDE") for _, k2 in opened for k in k2["env"]), got)
+if shutil.which("node"):
+    import hashlib
+    import subprocess
+    came = TMP / "came" / "artifact-type"
+    (came / "kernel").mkdir(parents=True)
+    (came / "cli.mjs").write_text('import fs from "fs"; fs.writeFileSync(process.argv[process.argv.indexOf("--step") + 1], "STEP");', encoding="utf-8")
+    (came / "kernel" / "partdown.md").write_text("The language.", encoding="utf-8")
+    sha = {n: hashlib.sha256((came / n).read_bytes()).hexdigest() for n in ("cli.mjs", "kernel/partdown.md")}
+    (came / "cli-files.txt").write_text("".join(f"{v} 1 artifact-type/{k}\n" for k, v in sha.items()) + "00 1 artifact-type/solver/piece-1.txt\n", encoding="utf-8")
+    take = lambda s: subprocess.run([sys.executable, str(OURS / "take.py"), str(home), str(came), s], capture_output=True, text=True)  # noqa: E731
+    text = (came / "kernel" / "partdown.md").read_bytes()
+    bad = take("0" * 64)
+    (came / "kernel" / "partdown.md").write_text("Something else.", encoding="utf-8")
+    worse = take(sha["cli.mjs"])
+    check("files of another release and files that changed are not taken", bad.returncode and worse.returncode and "kernel/partdown.md" in worse.stderr and not row()["ready"], bad.stderr + worse.stderr)
+    (came / "kernel" / "partdown.md").write_bytes(text)
+    good = take(sha["cli.mjs"])
+    check("what the person's account brought is taken, and then it is switched on; a new project on that model has it on", good.stdout.strip() == "ready" and row()["ready"] and b3("PUT", on=True)[0] == 200
+          and row()["on"] and [x["id"] for x in EXT.with_model("claude-sonnet-5-6", "workflow")] == ["builds3d"], good.stderr)
+    EXT.bind(new)
+    (TMP / "given").mkdir()
+    EXT.tools("cad", TMP / "given")
+    check("the agent that draws gets the tool, the language and the words", {f.name for f in (TMP / "given").iterdir()} == {"builds3d.py", "partdown.md", "builds3d.json"} and "builds3d.py" in EXT.prompt("cad"))
+    check("set up, it still asks for an agent it works with", APP.set_agent(new, "gpt-6.1-sol").get("off") == ["Claude 3D Builds"] and [x["ok"] for x in b3("PUT", on=True)[1]["needs"]] == [False, True, True, True]
+          and "off" not in APP.set_agent(new, "claude-opus-5-6") and b3("PUT", on=True)[0] == 200)
+    (home / "ready.json").unlink()
+    try:
+        said = EXT.prompt("cad")
+    except SystemExit as e:
+        said = str(e)
+    check("a project that has it on does not draw without it on a computer where it is not set up", "not set up on this computer" in said, said)
+    check("the files of the engine do not go into a shared file", all(APP.BUNDLE.left_out_because(f"modules/M01/opus/tools/{n}", False) for n in ("partdown.md", "builds3d.json")))
 server.shutdown()
 
 shutil.rmtree(TMP, ignore_errors=True)

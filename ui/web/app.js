@@ -46,7 +46,7 @@
     else if (body !== undefined) { init.body = JSON.stringify(body); init.headers = { "Content-Type": "application/json" }; }
     const response = await fetch(url, init);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(data.error || response.status + " " + response.statusText), { need: data.need });
+    if (!response.ok) throw Object.assign(new Error(data.error || response.status + " " + response.statusText), { need: data.need, needs: data.needs });
     return data;
   }
   function fileUrl(rel) { return "/f/" + S.name + "/" + String(rel).split("/").map(encodeURIComponent).join("/"); }
@@ -905,7 +905,12 @@
     }
     const twin = goal === "twin";
     const name = h("input", { type: "text", placeholder: "e.g. Slurry line 1", required: true, maxlength: 80 });
-    const model = h("select", { "aria-label": "Agent" }, h("option", { value: "claude-opus-5-5", text: "Claude Opus 5.5" }));
+    const model = h("select", { "aria-label": "Agent", required: true, onchange: () => drawWith() }), comes = {}, withBox = h("div", { class: "agent-with", role: "status" });
+    function drawWith() {  // the extensions that come on with this agent
+      withBox.replaceChildren(...(comes[model.value] || []).filter((x) => way !== "cad" || String(x.stages) !== "cad").map((x) => x.ready ? h("div", { class: "row on" }, dot("pass"),
+        h("b", { text: x.name + " activated" }), x.stages.indexOf("cad") >= 0 ? h("span", { class: "sub", text: "Used for the detail design (CAD)" }) : null)
+        : h("div", { class: "row" }, dot("unknown"), h("b", { text: x.name + " available" }), h("span", { class: "sub", text: "Needs a Claude Pro, Max or Ultra plan. Switch it on in the CAD view" }))));
+    }
     api("GET", "/api/models").then((r) => {
       model.textContent = "";
       const makers = ["Anthropic", "OpenAI"].concat((r.models || []).filter((x) => x.local).map((x) => x.maker));
@@ -914,11 +919,13 @@
         if (!rows.length) return;
         const label = maker === "Anthropic" ? "Claude (Claude Code)" : maker === "OpenAI" ? "OpenAI (Codex)" : maker + " (Codex)";
         model.appendChild(h("optgroup", { label }, rows.map((x) =>
-          h("option", { value: x.id, text: x.name + (x.recommended ? " (Recommended)" : "") + (x.local ? (x.elsewhere ? "  runs on another machine" : "")
+          h("option", { value: x.id, text: x.name + (x.id === r.first ? " (Recommended)" : "") + (x.local ? (x.elsewhere ? "  runs on another machine" : "")
             : x.price && x.price[0] != null ? "  $" + x.price[0] + " / $" + x.price[1] : "") }))));
       });
-      model.value = "claude-opus-5-5";
-    }).catch(() => {});
+      (r.models || []).forEach((x) => { comes[x.id] = x.with; });
+      model.value = window.SHAPE_UI.practice ? "" : r.first;  // the tutorial has the person choose
+      drawWith();
+    }).catch((e) => { error.textContent = e.message; });
     const moduleName = h("input", { type: "text", placeholder: "e.g. vial_inverter" });
     const pick = h("input", { type: "file", accept: twin ? ".step,.stp" : ".txt,.md" });
     const PICTURE = /\.(jpe?g|png|webp|gif)$/i;
@@ -934,7 +941,7 @@
     const seg = h("div", { class: "seg" }), extra = h("div", { class: "stack", style: "gap:12px" });
     function draw() {
       seg.textContent = "";
-      ways.forEach(([k, text]) => seg.appendChild(h("button", { type: "button", class: way === k ? "on" : "", text: text, onclick: () => { way = k; draw(); } })));
+      ways.forEach(([k, text]) => seg.appendChild(h("button", { type: "button", class: way === k ? "on" : "", text: text, onclick: () => { way = k; draw(); drawWith(); } })));
       extra.textContent = "";
       if (way === "cad") extra.appendChild(h("div", { class: "field" }, h("label", { text: "STEP file" }), pick));
       if (way === "description") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Description of the module (.txt, .md)" }), pick));
@@ -978,7 +985,7 @@
       h("div", { class: "field" }, h("label", { text: "Project name" }), name),
       h("div", { class: "field" }, h("label", { text: twin ? "What you have" : "Start from" }), seg),
       extra,
-      h("div", { class: "field" }, h("label", { text: "Agent" }), model),
+      h("div", { class: "field" }, h("label", { text: "Agent" }), model, withBox),
       error,
       h("div", { class: "row" }, h("button", { type: "button", class: "ghost", text: "‹ Back", onclick: () => newProject() }), h("span", { class: "grow" }),
         h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }),

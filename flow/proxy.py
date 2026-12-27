@@ -84,11 +84,7 @@ def main() -> None:
         text, cost, err = RV._ask(project, model, prompt, log / "proxy_answer.json", CAP_USD, TURNS, effort=effort)
     except SystemExit as e:
         text, cost, err = None, None, str(e)
-    m = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        doc = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        doc = {}
+    doc = RV.said(text)
     act, words = doc.get("action"), re.sub(r"^(?:-+[\w-]*\s*)+", "", str(doc.get("text") or "").strip()).strip()
     out = {"error": err or "the stand-in gave no usable answer"}
     if act in can and (act == "confirm" or words):

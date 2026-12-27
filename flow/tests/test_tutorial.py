@@ -29,13 +29,18 @@ const run = (w, ...files) => files.forEach((f) => vm.runInContext(src(f), w, { f
   out.blanks = Object.keys(K).filter((k) => (K[k].match(/\{\d\}/g) || []).some((x) => +x[1] < 1 || +x[1] > k.split("{}").length - 1));
   const said = /(?:\b(?:text|title|placeholder|label|"aria-label"): |notify\(|new Error\()"((?:[^"\\]|\\.)*)"(?=\s*[,})])/g;
   out.english = [];
-  ["app.js", "brief.js", "problems.js", "robots.js", "views3d.js", "sim.js", "requirements.js", "options.js", "diagnosis.js", "scene3d.js", "render.js", "layout.js", "excerpt.js", "wiring.js"].forEach((f) => { for (const m of src(f).matchAll(said)) {
+  ["app.js", "brief.js", "problems.js", "robots.js", "views3d.js", "sim.js", "requirements.js", "options.js", "diagnosis.js", "scene3d.js", "render.js", "layout.js", "excerpt.js", "wiring.js", "extensions.js"].forEach((f) => { for (const m of src(f).matchAll(said)) {
     const t = JSON.parse('"' + m[1] + '"'); if (/[A-Za-z]{2,}[ ,]+[A-Za-z]{2,}/.test(t) && !/[가-힣]/.test(t) && !/^(Claude|Isaac Sim$)/.test(t) && ko(t) === t) out.english.push(f + ": " + t); } });
   ["Each change costs one agent session. It stops at $50.", "It stops at $50.", "3 recommended fixes to send", "2 findings failed.", "The run starts once 3 GB of memory is free. Close other programs.", "One round of fixes", "One round of fixes, waits until 3:10 PM",
     "Autopilot 1/3, waits for CAD files until 3:10 PM", "This starts an agent session for the CAD of M01.", "Recording takes about 3 min.", "Move M01, M02", "Move 2", "x (m) of M02",
     "Planning arm paths…", "drops 5 mm onto its seat", "2 flagged but dismissed by the review agent", "COBOTTA PRO 1300 (Not shareable, No motion data)", "DENSO, 1304 mm reach, 12 kg payload, Isaac Sim",
-    "M02, M03 and your question. 120 files, 12.3 MB.", "We hid these words: xArm 6 (3), M01 (2).", "These names from other parts of your project also appear in the names of the modules you're sharing, so they'll stay in the file: Capper, Dryer.", "please enter up to 50 words to hide, each at least two letters long", "These words are still in the file and are similar to the ones you hid: vials, capped. To hide any of them, please go back and add them to the list of words to hide.", "Planning arm paths…", "drops 5 mm onto its seat", "2 flagged but dismissed by the review agent", "COBOTTA PRO 1300 (Not shareable, No motion data)", "DENSO, 1304 mm reach, 12 kg payload, Isaac Sim",
+    "M02, M03 and your question. 120 files, 12.3 MB.", "We've included the manufacturers' CAD files for these parts: Motor, Drive. Please share the file privately and don't post it online.",
+    "We filled in the holes and internal cavities of 43 parts.", "We represented these parts as boxes: Motor.", "We left out these parts because they aren't visible from the outside: Spring. Other parts' descriptions may still mention them.", "We couldn't fill in all the holes in these parts: Tube.", "we couldn't simplify the shapes in M01: no", "We hid these words: xArm 6 (3), M01 (2).", "These names from other parts of your project also appear in the names of the modules you're sharing, so they'll stay in the file: Capper, Dryer.", "please enter up to 50 words to hide, each at least two letters long", "These words are still in the file and are similar to the ones you hid: vials, capped. To hide any of them, please go back and add them to the list of words to hide.", "Planning arm paths…", "drops 5 mm onto its seat", "2 flagged but dismissed by the review agent", "COBOTTA PRO 1300 (Not shareable, No motion data)", "DENSO, 1304 mm reach, 12 kg payload, Isaac Sim",
     "Look at the CAD of M01 again: the CAD changed after it was accepted. Accept it as it is or ask for a change."].forEach((t) => { if (/[A-Za-z]{3,} [a-z]{2,}/.test(ko(t).replace(/Isaac Sim/g, ""))) out.english.push(t + " -> " + ko(t)); });
+
+  // a tooltip of thousands of letters, as the verdict of a System has it, is read at once
+  w.LONG = "Made, not verified: " + "S51 (fail): M03 asks of M01: the seats (S10.1 to S10.4) and the pedestal (S11 of M02) are 0.5 mm apart; ".repeat(330) + "timing was not run";
+  try { vm.runInContext("SHAPE_UI.words.ko(LONG)", w, { timeout: 5000 }); out.stuck = false; } catch (e) { out.stuck = true; }
 
   // the lesson: the buttons it names are words of the pages, and its Korean names them as the pages do
   const pages = ["app.js", "brief.js", "chat_words.js", "lesson.js", "views3d.js", "index.html"].map(src).join("\n"), wrong = [];
@@ -54,11 +59,16 @@ const run = (w, ...files) => files.forEach((f) => vm.runInContext(src(f), w, { f
   out.untold = ["Workflow", "The helper", "[Design the concept]", "[Autopilot off]", "[Turn on]", "\"!\" appears", "[Show me]", "Concept details", "[Move to Detail]", "CAD details", "[Parts list (Excel)]", "Maker's CAD file",
     "[Add file]", "[Ask for the change]", "Interview", "[Approve]", "[Play]"].filter((x) => !told.includes(x));
 
+  // the agent the lesson has the person choose, and the ways out of a page the lesson does not show
+  out.agent = [src("lesson.js").match(/AGENT = "([^"]+)"/)[1], el.map((s) => s.text).join(" ").match(/Choose ([^.]+\.\d+)\./)[1]];
+  out.led = el.filter((s) => /\.field$/.test(s.with || "")).map((s) => s.title);
+
   // the practice
   sent.length = 0;
   const ask = async (method, to, body) => (await e.fetch(to, { method: method, body: body && JSON.stringify(body) })).json();
   out.move = !!(await ask("POST", "/api/p/example/move", { places: [] })).error;
   out.arm = (await ask("POST", "/api/robots?name=a.zip")).id;
+  out.file = [(await ask("POST", "/api/p/example/file?name=a.png")).files, (await ask("DELETE", "/api/p/example/file?name=a.png")).files];
   out.once = (await ask("POST", "/api/p/example/autopilot", { on: true, once: true })).on;
   await ask("POST", "/api/p/example/run", { stage: "concept", args: [] });
   await ask("GET", "/api/p/example");
@@ -87,9 +97,15 @@ if done.returncode:
     sys.exit(done.stderr[-2000:])
 got = json.loads(done.stdout)
 read = {f: (WEB / f).read_text(encoding="utf-8") for f in ("brief.js", "app.js", "views3d.js", "app.css")}
+sys.path.insert(0, str(WEB.parents[1] / "flow"))
+import models  # noqa: E402
 checks = {
+    "the lesson has the person choose the agent a new project starts with": (got["agent"] == [models.FIRST, {r[0]: r[1] for r in models.BUILT_IN}[models.FIRST]], got["agent"]),
+    "what may be typed beside a step does not open another page": (not got["led"], got["led"]),
+    "the practice takes a file and gives it back": (got["file"] == [["a.png"], []], got["file"]),
     "every phrase of the pages has Korean": (not got["english"], got["english"]),
     "a Korean phrase fills only the blanks its English has": (not got["blanks"], got["blanks"]),
+    "a text of thousands of letters does not hold the page": (not got["stuck"], ""),
     "the lesson has the same steps in both languages": (got["steps"][0] == got["steps"][1] < 47 and got["steps"][2:] == [0, 0], got["steps"]),
     "the lesson goes through every part of SHAPE": (not got["untold"], got["untold"]),
     "each step says one sentence, without praise or a game": (not got["long"] and not got["play"] and got["hello"] == "안녕하세요, 저는 SHAPE 봇이에요", [got["long"], got["play"], got["hello"]]),

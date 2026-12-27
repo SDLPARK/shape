@@ -333,31 +333,36 @@ import reach as REACH  # noqa: E402
 disc, tall = [0.016, 0.001], [0.028, 0.061]
 mid, faces = np.array([[0.0, 0.0, 0.0005]]), np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.001], [0.0079, 0.0, 0.0005]])
 grip = {"tcp": np.eye(4)}
+in_item = lambda P, T, size, slim=0.001, **kind: (SY.off_item(P, T, SY.form_of({"size_mm": [1000 * v for v in size], **kind}), slim) < 0)  # noqa: E731
 check("an item keeps an inside however thin it is: the margins at its bottom and its top (what only touches it is not inside) are as they were "
       "from 6 mm of height on, and below they shrink together to half of the height; the same in the test of the bodies of a module, of "
       "what stands in the way of the item in the gripper and of the arm's own links",
       REACH.inner_height(0.061) == (0.002, 0.061 - 0.001) and REACH.inner_height(0.006) == (0.002, 0.006 - 0.001)
       and [round(v, 6) for v in REACH.inner_height(0.003)] == [0.001, 0.0025] and [round(v, 6) for v in REACH.inner_height(0.001)] == [0.000333, 0.000833]
-      and SY.inside_item(mid, np.eye(4), disc).tolist() == [True] and SY.inside_item(faces, np.eye(4), disc).tolist() == [False, False, False]
-      and SY.inside_item(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.0015], [0.0, 0.0, 0.0605]]), np.eye(4), tall).tolist() == [True, False, False]
+      and in_item(mid, np.eye(4), disc).tolist() == [True] and in_item(faces, np.eye(4), disc).tolist() == [False, False, False]
+      and in_item(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.0015], [0.0, 0.0, 0.0605]]), np.eye(4), tall).tolist() == [True, False, False]
       and REACH.tester([("M01 pin", mid)], {})(grip, np.eye(4), {"size_m": disc}) == "M01 pin"
       and REACH.tester([("M01 pin", faces)], {})(grip, np.eye(4), {"size_m": disc}) is None
       and [REACH.tester([], {k: [(np.full(3, -0.0002), np.full(3, 0.0002))] for k in ("tool", "upper")}, depth={"tool": 6, "upper": 0})(
           {"tool": np.array(SY.spot(0.0, 0.0, 0.5)), "upper": np.array(SY.spot(0.0, 0.0, z))}, np.eye(4), {"size_m": disc}) for z in (0.0005, 0.0012)]
       == ["the arm's own upper", None],
-      (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
+      (REACH.inner_height(0.001), in_item(mid, np.eye(4), disc).tolist()))
 
 sheet, walls = [0.001, 0.025, 0.075], np.array([[x, y, 0.02] for x in (-0.00075, 0.00075) for y in (-0.01, 0.0, 0.01)])
 check("a sheet is tested at its own thickness: 1 mm glass goes down a slot of 1.5 mm, and what is in the glass is still found, in the hand and in the scene",
       [round(REACH.inner_half(v), 6) for v in (0.025, 0.004, 0.001)] == [0.0115, 0.001, 0.00025]
       and REACH.tester([("M01 slot", walls)], {})(grip, np.eye(4), {"size_m": sheet}) is None
-      and not SY.inside_item(walls, np.eye(4), sheet).any()
+      and not in_item(walls, np.eye(4), sheet).any()
       and REACH.tester([("M01 pin", walls * [0, 1, 1])], {})(grip, np.eye(4), {"size_m": sheet}) == "M01 pin"
-      and SY.inside_item(walls * [0, 1, 1], np.eye(4), sheet).all())
+      and in_item(walls * [0, 1, 1], np.eye(4), sheet).all())
 
-into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03], [0.019, 0.0, 0.083]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
+cup = SY.form_of({"size_mm": [46, 75], "hollow": {"wall_mm": 3, "floor_mm": 4}})
+into = SY.off_item(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.004], [0.0, 0.0, 0.003], [0.019, 0.0, 0.03], [0.0215, 0.0, 0.03], [0.019, 0.0, 0.083]]), np.eye(4), cup)
+bottle = SY.form_of({"size_mm": [46, 75], "neck": {"d_mm": 20, "from_mm": 60}})
+by = SY.off_item(np.array([[0.02, 0.0, 0.05], [0.02, 0.0, 0.0602], [0.013, 0.0, 0.07], [0.02, 0.0, 0.065], [0.005, 0.0, 0.07], [0.0, 0.0, 0.08]]), np.eye(4), bottle)
 check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, what is in them is outside the bore, and what "
-      "is over its mouth is measured to its rim", np.allclose(into, [0.02, -0.002, 0.001, -0.002, np.hypot(0.001, 0.008)]), into.tolist())
+      "is over its mouth is measured to its rim; what stands beside a neck is measured to the neck or to the shoulder under it, whichever is nearer",
+      np.allclose(into, [0.02, 0.0, -1, 0.001, -1, np.hypot(0.001, 0.008)]) and np.allclose(by, [-1, 0.0002, 0.003, 0.005, -1, 0.005]), (into.tolist(), by.tolist()))
 
 import trimesh  # noqa: E402
 

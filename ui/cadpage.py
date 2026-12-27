@@ -69,11 +69,16 @@ def address(url) -> str | None:
     return url if u and u.scheme in ("http", "https") and u.hostname and not u.username else None
 
 
-def agent():
+def review():
     flow = str(UI.parent / "flow")
     if flow not in sys.path:
         sys.path.append(flow)
     import review as RV
+    return RV
+
+
+def agent():
+    RV = review()
 
     def ask(folder, model, prompt, rec, cap, turns):
         return RV._ask(folder, model if RV.RI.HARNESS.get(model) == "claude" else "opus", prompt, rec, cap, turns, tools=WEB, deny=DENY)
@@ -91,17 +96,13 @@ def find(rows: list, model: str, lang: str = "en", ask=None) -> dict:
     try:
         prompt = PROMPT.format(lang=LANG.get(lang, "English"), rows=json.dumps(rows, ensure_ascii=False, indent=1))
         text, out["cost_usd"], out["error"] = (ask or ASK or agent())(folder, model, prompt, folder / "answer.json", CAP_USD, TURNS)
+        answer = review().said(text)
     except (Exception, SystemExit) as e:  # no agent here, no internet, no usage left: the list keeps the pages it has
-        text, out["error"] = None, f"{type(e).__name__}: {e}"
+        answer, out["error"] = {}, f"{type(e).__name__}: {e}"
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    m = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        answer = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        answer = {}
     for r in rows:
-        x = answer.get(r["id"]) if isinstance(answer, dict) else None
+        x = answer.get(r["id"])
         at, url = (x.get("at"), address(x.get("url"))) if isinstance(x, dict) else (None, None)
         if at in AT and (url or at != "maker"):
             out["pages"][r["id"]] = {"at": at, "url": url if at == "maker" else None, "note": " ".join(str(x.get("note") or "").split())[:200],
