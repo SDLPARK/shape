@@ -37,6 +37,10 @@ const run = (w, ...files) => files.forEach((f) => vm.runInContext(src(f), w, { f
     "M02, M03 and your question. 120 files, 12.3 MB.", "We hid these words: xArm 6 (3), M01 (2).", "These names from other parts of your project also appear in the names of the modules you're sharing, so they'll stay in the file: Capper, Dryer.", "please enter up to 50 words to hide, each at least two letters long", "These words are still in the file and are similar to the ones you hid: vials, capped. To hide any of them, please go back and add them to the list of words to hide.", "Planning arm paths…", "drops 5 mm onto its seat", "2 flagged but dismissed by the review agent", "COBOTTA PRO 1300 (Not shareable, No motion data)", "DENSO, 1304 mm reach, 12 kg payload, Isaac Sim",
     "Look at the CAD of M01 again: the CAD changed after it was accepted. Accept it as it is or ask for a change."].forEach((t) => { if (/[A-Za-z]{3,} [a-z]{2,}/.test(ko(t).replace(/Isaac Sim/g, ""))) out.english.push(t + " -> " + ko(t)); });
 
+  // a tooltip of thousands of letters, as the verdict of a System has it, is read at once
+  w.LONG = "Made, not verified: " + "S51 (fail): M03 asks of M01: the seats (S10.1 to S10.4) and the pedestal (S11 of M02) are 0.5 mm apart; ".repeat(330) + "timing was not run";
+  try { vm.runInContext("SHAPE_UI.words.ko(LONG)", w, { timeout: 5000 }); out.stuck = false; } catch (e) { out.stuck = true; }
+
   // the lesson: the buttons it names are words of the pages, and its Korean names them as the pages do
   const pages = ["app.js", "brief.js", "chat_words.js", "lesson.js", "views3d.js", "index.html"].map(src).join("\n"), wrong = [];
   const lesson = (lang) => { const p = page(lang, "?practice=1"); run(p, "ko_words.js", "ko.js", "practice.js", "lesson.js"); return p; };
@@ -90,6 +94,7 @@ read = {f: (WEB / f).read_text(encoding="utf-8") for f in ("brief.js", "app.js",
 checks = {
     "every phrase of the pages has Korean": (not got["english"], got["english"]),
     "a Korean phrase fills only the blanks its English has": (not got["blanks"], got["blanks"]),
+    "a text of thousands of letters does not hold the page": (not got["stuck"], ""),
     "the lesson has the same steps in both languages": (got["steps"][0] == got["steps"][1] < 47 and got["steps"][2:] == [0, 0], got["steps"]),
     "the lesson goes through every part of SHAPE": (not got["untold"], got["untold"]),
     "each step says one sentence, without praise or a game": (not got["long"] and not got["play"] and got["hello"] == "안녕하세요, 저는 SHAPE 봇이에요", [got["long"], got["play"], got["hello"]]),
