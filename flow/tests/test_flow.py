@@ -828,6 +828,10 @@ a14 = stream_s(sid_w, ("Read", {"file_path": own_w.replace(sid_w, "0a1b2c3d")}, 
 check("path audit: a result too large to show, which Claude Code saved in the session's own tool-results folder, is the session's own: the "
       "notice and reading it are no reach; the notice in another session, or reading another session's results, is",
       not a12["contaminated"] and not a12["flagged"] and a13["contaminated"] and a14["contaminated"], (a12, a13["reached"], a14["reached"]))
+t_pic = time.time()
+a15 = stream_s(sid_w, ("Read", {"file_path": str(mmd / "work" / "view.png")}, [{"type": "image", "source": {"type": "base64", "data": "ab/d+" * 60000}}], False))
+check("path audit: a picture an agent looked at, one word of 300,000 letters in the record, is read in seconds and is no reach",
+      time.time() - t_pic < 10 and not a15["contaminated"], (round(time.time() - t_pic, 1), a15["reached"]))
 
 
 def said(**more):
