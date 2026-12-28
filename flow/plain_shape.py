@@ -2,8 +2,8 @@
 in when asked, and no part that is closed in by others.
 
 usage: plain_shape.py <job.json>
-job: {"step", "out", "drawing", "name", "up", "known": [names], "box": [names], "keep": [names] or null}
-A part that is not known (not in the record of the parts) is a box too. keep null: the other parts stay as they are.
+job: {"step", "out", "drawing", "name", "up", "known": [names] or null, "box": [names], "keep": [names] or null}
+A part that is not known (not in the record of the parts) is a box too; known null: all are. keep null: the other parts stay as they are.
 prints {"filled": [...], "boxes": [...], "hidden": [...], "open": [...]}, the names of the parts; open: a hole is still in it"""
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def merged(solid):
 def around(new, old) -> bool:
     from OCP.BRepCheck import BRepCheck_Analyzer
 
-    return BRepCheck_Analyzer(new).IsValid() and K.volume(new) >= 0.999 * K.volume(old) and np.abs(np.subtract(K.bbox(new), K.bbox(old))).max() < 0.01
+    return (BRepCheck_Analyzer(new).IsValid() or not BRepCheck_Analyzer(old).IsValid()) and K.volume(new) >= 0.999 * K.volume(old) and np.abs(np.subtract(K.bbox(new), K.bbox(old))).max() < 0.01
 
 
 def without(solid, faces):
@@ -109,13 +109,14 @@ def net(shape) -> tuple:
     return faces, edges, beside, {k: along(of.FindKey(k)) for k in range(1, of.Extent() + 1)}, of
 
 
-def round_holes(solid) -> list:
-    """The faces of the round holes: walls that face their own axis and go all the way round it, with the faces between them (the end of a blind hole)."""
+def round_holes(solid) -> tuple[list, int]:
+    """The faces of the round holes: walls that face their own axis and go all the way round it, with the faces between them (the end of a blind hole).
+    And how many more there are with free-form faces around them, which the kernel takes minutes to extend over the gap."""
     from OCP.BRepAdaptor import BRepAdaptor_Surface
-    from OCP.GeomAbs import GeomAbs_Cylinder
+    from OCP.GeomAbs import GeomAbs_BezierSurface, GeomAbs_BSplineSurface, GeomAbs_Cylinder
 
     faces, edges, beside, line, _ = net(solid)
-    walls, out, xyz = defaultdict(dict), set(), lambda p: np.array([p.X(), p.Y(), p.Z()])
+    walls, out, slow, xyz = defaultdict(dict), set(), 0, lambda p: np.array([p.X(), p.Y(), p.Z()])
     for i, f in enumerate(faces):
         a = BRepAdaptor_Surface(f)
         if a.GetType() != GeomAbs_Cylinder:
@@ -136,8 +137,12 @@ def round_holes(solid) -> list:
                 if len(p) and np.linalg.norm(np.cross(p - foot, d), axis=1).max() < r + 0.01:
                     mine.add(j)
                     todo.append(j)
-        out |= mine
-    return [faces[i] for i in sorted(out)]
+        near = {j for i in mine for k in edges[i] for j in beside[k]} - mine
+        if sum(BRepAdaptor_Surface(faces[j]).GetType() in (GeomAbs_BezierSurface, GeomAbs_BSplineSurface) for j in near) > 2:
+            slow += 1
+        else:
+            out |= mine
+    return [faces[i] for i in sorted(out)], slow
 
 
 def across_seam(face, of) -> list:
@@ -171,9 +176,10 @@ def across_seam(face, of) -> list:
     return [own for own, _, at in loops if not wide(at)]
 
 
-def filled(solid, seams: bool = True):
+def filled(solid, seams: bool = True, leave=None):
     """(The outside of a solid without its holes and pockets, how many openings were closed, how many stay). A face with an opening in it keeps its
-    outer edge only, and what lies behind the opening goes; what stands on a face stays. None when the result is no good solid around the old one."""
+    outer edge only, and what lies behind the opening goes; what stands on a face stays. When that makes no good solid around the old one, as many
+    openings are closed as make one (leave: the openings that stay, for these tries); None when there is none."""
     from OCP.BRep import BRep_Builder, BRep_Tool
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
     from OCP.BRepClass3d import BRepClass3d
@@ -195,7 +201,7 @@ def filled(solid, seams: bool = True):
                     at = line[k][2]
                     deep += [((np.vstack([line[e] for e in edges[j]]) - at) @ normal(f, at)).mean() for j in beside[k] - {i}]
             if deep and np.mean(deep) < -1e-9:
-                if n < 0 and not seams:
+                if n < 0 and not seams or (i, n) in (leave or ()):
                     stay += 1
                 else:
                     holes[i, n] = own
@@ -222,7 +228,7 @@ def filled(solid, seams: bool = True):
         return solid, 0, stay
     if any(n < 0 for _, n in holes):  # the kernel closes the faces over what is taken away
         new = without(BRepBuilderAPI_MakeSolid(shell).Solid(), [f for i, f in enumerate(faces) if i not in seen])
-        return filled(solid, False) if new is None else (new, len(holes), stay)
+        return filled(solid, False, leave) if new is None else (new, len(holes), stay)
     builder, new, count = BRep_Builder(), TopoDS_Shell(), 0
     builder.MakeShell(new)
     for i in sorted(seen):
@@ -234,11 +240,22 @@ def filled(solid, seams: bool = True):
                     builder.Add(g, w)
             f, count = g.Oriented(f.Orientation()), count + len(shut)
         builder.Add(new, f)
-    if not BRep_Tool.IsClosed_s(new):
+    if BRep_Tool.IsClosed_s(new):
+        new.Closed(True)
+        out = BRepBuilderAPI_MakeSolid(new).Solid()
+        if around(out, solid):
+            return out, count, stay
+    if leave is not None or not holes:
         return None, count, stay
-    new.Closed(True)
-    out = BRepBuilderAPI_MakeSolid(new).Solid()
-    return (out if around(out, solid) else None), count, stay
+    every, shut = sorted(holes), set()
+    tries = [every[:len(every) // 2], every[len(every) // 2:]]
+    while tries:
+        some = tries.pop()
+        if filled(solid, seams, set(every) - shut - set(some))[0] is not None:
+            shut |= set(some)
+        elif len(some) > 1:
+            tries += [some[:len(some) // 2], some[len(some) // 2:]]
+    return filled(solid, seams, set(every) - shut)
 
 
 def outside(shape, left: list | None = None):
@@ -255,11 +272,16 @@ def outside(shape, left: list | None = None):
             new, _, stay = filled(one)
             if new is None and one is not s:
                 new, _, stay = filled(one := s)
-            if new is not None and (walls := round_holes(new)):  # that lead into a slot that stays
-                if (more := without(new, walls)) is not None:
-                    new, _, stay = filled(more)
-                    new = more if new is None else new
-                stay += len(round_holes(new))
+            if new is not None:
+                walls, slow = round_holes(new)  # that lead into a slot that stays
+                if walls:
+                    if (more := without(new, walls)) is not None:
+                        new, _, stay = filled(more)
+                        new = more if new is None else new
+                    walls, slow = round_holes(new)
+                stay += len(walls) + slow
+            if new is None and len(was) > 1:
+                new = box_around(s)
             solids.append(s if new is one else new)
             if left is not None:
                 left.append(stay)
@@ -279,6 +301,19 @@ def outside(shape, left: list | None = None):
     for s in solids:
         builder.Add(out, s)
     return out
+
+
+def outside_once(shape, left: list, done: dict):
+    """outside(), worked out once for a part that is used many times. done: what was worked out."""
+    from OCP.TopLoc import TopLoc_Location
+
+    bare = shape.Located(TopLoc_Location())
+    if hash(bare) not in done:
+        stay = []
+        done[hash(bare)] = (bare, outside(bare, stay), stay)
+    bare, new, stay = done[hash(bare)]
+    left += stay
+    return shape if new is bare else new and new.Moved(shape.Location())
 
 
 def box_around(shape):
@@ -311,17 +346,21 @@ def closed_in(found: dict) -> list:
     return [name for name, at in cells.items() if not near[at].any()]
 
 
-def make(job: dict) -> dict:
+def make(job: dict, was: dict | None = None) -> dict:
+    """was: gets the triangles of each part as it was."""
     from aflow import UP
 
     M, box, keep = K.Module(job["name"]), set(job["box"]), None if job["keep"] is None else set(job["keep"])
     M.load(job["step"])
     if missing := sorted(box - set(M.names())):
         raise ValueError(f"not in the STEP file by name: {', '.join(missing[:5])}")
-    known, out = set(job["known"]), {"filled": [], "boxes": [], "hidden": [], "open": []}
+    if was is not None:
+        was.update(part_mesh.meshes_of([(n, M.get(n)) for n in M.names()]))
+    done: dict = {}
+    known, out = set(M.names() if job["known"] is None else job["known"]), {"filled": [], "boxes": [], "hidden": [], "open": []}
     for name in M.names():
         shape, left = M.get(name), []
-        plain = None if name in box or name not in known else shape if keep is None or name in keep else outside(shape, left)
+        plain = None if name in box or name not in known else shape if keep is None or name in keep else outside_once(shape, left, done)
         if plain is None:
             out["boxes"].append(name)
         elif plain is not shape:

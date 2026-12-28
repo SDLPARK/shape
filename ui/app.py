@@ -37,6 +37,7 @@ import bom as BOM  # noqa: E402
 import bundle as BUNDLE  # noqa: E402
 import cadfile as CADFILE  # noqa: E402
 import cadpage as CADPAGE  # noqa: E402
+import given as GIVEN  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
 import shape as HUB  # noqa: E402
@@ -1562,12 +1563,15 @@ class Handler(BaseHTTPRequestHandler):
             return {"file": str(dest)}
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
-        given = data.get("private")  # the parts left out, as the person chose them; none given: those that may not be shared
-        private = [{k: str(x.get(k) or "")[:120] for k in ("module", "model", "part")} for x in given[:5000] if isinstance(x, dict)] if isinstance(given, list) else None
-        drawn = placeholders_of(root, private)
-        got = BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200], str(data.get("summary") or "").strip()[:4000],
-                          words, [CFG.runner.parent.parent], costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private,
-                          placeholders=drawn["map"])
+        parts = data.get("private")  # the parts left out, as the person chose them; none given: those that may not be shared
+        private = [{k: str(x.get(k) or "")[:120] for k in ("module", "model", "part")} for x in parts[:5000] if isinstance(x, dict)] if isinstance(parts, list) else None
+        keep = {str(x) for x in data["keep"][:5000]} if isinstance(data.get("keep"), list) else set()  # the CAD files the person gave that go in as they are
+        with tempfile.TemporaryDirectory(prefix="shape_given_") as t, ThreadPoolExecutor(1) as pool:
+            drawing = pool.submit(placeholders_of, root, private)
+            given, drawn = GIVEN.simple(root, keep, Path(t), CFG.python), drawing.result()
+            got = BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200], str(data.get("summary") or "").strip()[:4000],
+                              words, [CFG.runner.parent.parent], costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private,
+                              placeholders=drawn["map"], given=given)
         shown = [p.get("as") for p in got["private"]]
         return {"id": str(made), **got, "placeholders": {"drawn": shown.count("placeholder"), "boxes": shown.count("box"), "left_out": shown.count("left out"),
                                                          "error": drawn["error"] if shown.count("box") else None}}
@@ -1620,7 +1624,7 @@ class Handler(BaseHTTPRequestHandler):
             root = look_dir(parts[2])
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
-            return self.json({"parts": BUNDLE.project_parts(root)})
+            return self.json({"parts": BUNDLE.project_parts(root), "given": [{k: r[k] for k in ("id", "name", "module", "simple")} for r in GIVEN.listing(root)]})
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "placeholders":  # a received project: the parts drawn as placeholders
             root = look_dir(parts[2])
             if not (root / "project.json").is_file():

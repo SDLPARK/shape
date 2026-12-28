@@ -116,6 +116,21 @@ def main():
     check("a hole across two faces of one plane", len(S.items(two, TopAbs_FACE)) > 6 and same(S.outside(round_hole(two, 4, (50, 30, -1), 30)), bar))
     check("what is inside another solid of the same part, and a loose face", same(S.outside(together(wide, K.cylinder(3, 30, (30, 30, 10)))), K.box(60, 60, 60)) and same(S.outside(together(bar, S.items(rod, TopAbs_FACE)[0])), bar))
     check("a part without a hole is not touched", S.outside(rod) is rod)
+    two_holes = round_hole(round_hole(K.box(60, 40, 10), 3, (15, 20, -1), 12), 6, (42, 20, -1), 12)
+    around, S.around = S.around, lambda new, old: around(new, old) and K.volume(new) - K.volume(old) < 1000  # an opening that cannot be closed: the wide one
+    try:
+        left: list = []
+        got = S.outside(together(two_holes, K.box(5, 5, 5, (100, 0, 0))), left)
+        check("an opening that cannot be closed stays, the others are filled in, and it is told", left[0] > 0 and left[1] == 0 and len(S.items(got, TopAbs_SOLID)) == 2
+              and same(got, together(round_hole(K.box(60, 40, 10), 6, (42, 20, -1), 12), K.box(5, 5, 5, (100, 0, 0)))), str(left))
+    finally:
+        S.around = around
+    filled, S.filled = S.filled, lambda solid, *a: (None, 0, 0) if len(S.items(solid, TopAbs_FACE)) > 7 else filled(solid, *a)
+    try:
+        got = S.outside(together(two_holes, round_hole(K.box(20, 20, 20, (100, 0, 0)), 3, (110, 10, -1), 30)))
+        check("one piece that cannot be filled in is a box, not the whole part", same(got, together(K.box(60, 40, 10), K.box(20, 20, 20, (100, 0, 0)))) and S.outside(two_holes) is None)
+    finally:
+        S.filled = filled
     boxes = S.part_mesh.meshes_of(list(parts().items()))
     check("a part in a closed box is closed in", S.closed_in(boxes) == ["Controller"], str(S.closed_in(boxes)))
     del boxes["wall front"]

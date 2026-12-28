@@ -1,14 +1,15 @@
 """Pack a SHAPE project folder into one .shape file, check such a file, or open it as a new project.
 
     python ui/bundle.py pack  <project folder> [--out FILE] [--title T] [--summary S] [--thumb PNG] [--word NAME ...] [--with-third-party]
-                              [--private MODULE:PART ...] [--share MODULE:PART ...]
+                              [--private MODULE:PART ...] [--share MODULE:PART ...] [--keep-cad FILE ...]
     python ui/bundle.py check <file.shape>
     python ui/bundle.py open  <file.shape> <folder that holds project folders> [--name NAME]
 
 The project folder is only read; the paths of this computer are replaced in the copies inside the file. A part that may not be shared (a
 maker's or a given model whose CAD record does not say `share` true, a record or BOM that says `share` false or no, a library model whose
 source does not allow passing it on, or one --private names) stays on this computer: a placeholder drawn for it (placeholder.py), or else a
-box of its outer size, stands in for it, placeholders.json lists them, and check says when a file still holds one. A project that uses a robot
+box of its outer size, stands in for it, placeholders.json lists them, and check says when a file still holds one. A CAD file the person put
+into the project goes in as a simple shape (given.py), but for those --keep-cad names. A project that uses a robot
 whose maker's files carry no licence that allows public sharing is saved as private only. A project opened from such a file is for looking only (`received.json`).
 """
 from __future__ import annotations
@@ -885,6 +886,11 @@ def drawn(data: bytes):
         return None
 
 
+def redrawn(data: bytes, value) -> bytes:
+    """A page's data script with another value."""
+    return DRAWN.match(data).group().rstrip() + b" " + json.dumps(value, ensure_ascii=False).encode("utf-8") + b";\n"
+
+
 def odd_points(value, boxes: list, drawn_as: list | None = None) -> int:
     """How many points of the meshes of a page's data lie in a box and are no corner of one, nor a point of the placeholder of a box that holds
     it (drawn_as: the points of each box's placeholder, rounded to 1e-6): a copy keeps none, as it cuts around the boxes."""
@@ -907,10 +913,23 @@ def odd_points(value, boxes: list, drawn_as: list | None = None) -> int:
     return n
 
 
-class Withheld:
-    """Which files of a project hold parts that stay on this computer, and their copies without them."""
+def pages_in_use(index: dict, scene: dict) -> set:
+    """The pages with shapes that the viewer opens."""
+    used = []
+    for m in index.get("modules") or [] if isinstance(index, dict) else []:
+        for st in ("cad", "sim") if isinstance(m, dict) else ():
+            x = m.get(st) if isinstance(m.get(st), dict) else {}
+            used += [x.get("parts")] + [str(x.get("review") or "").rpartition("/")[0] + "/review_data.js" if x.get("review") else None]
+    used += [x.get("review_data") for x in scene.get("modules") or [] if isinstance(x, dict)] if isinstance(scene, dict) else []
+    return {u for u in used if isinstance(u, str) and u}
 
-    def __init__(self, records: dict, chosen: list, index: dict, scene: dict, placeholders: dict | None = None, library: dict | None = None):
+
+class Withheld:
+    """Which files of a project hold parts that stay on this computer, and their copies without them. given (given.py): the modules whose CAD goes
+    in as a simple shape, and the file that takes the place of another one (None: it is left out)."""
+
+    def __init__(self, records: dict, chosen: list, index: dict, scene: dict, placeholders: dict | None = None, library: dict | None = None,
+                 given: dict | None = None):
         self.parts, self.keys = chosen, module_keys(index, sorted({m for m, _ in records}))
         self.placeholders, self.at = placeholders or {}, {}  # (module folder, model, part) -> its placeholder; -> where its triangles landed
         # modules/<folder>/<model> -> {"boxes": [(lo, hi)], "keys": [(module, model, part)] of the boxes, "names": {name: box}, "named": {name: key},
@@ -932,17 +951,12 @@ class Withheld:
                 s["keys"].append(key)
                 if p["name"] not in s["names"]:
                     s["names"][p["name"]], s["named"][p["name"]] = b, key
-        self.modules = {p["module"] for p in chosen} | {p["id"] for p in chosen}
-        used = []
-        for m in index.get("modules") or [] if isinstance(index, dict) else []:
-            for st in ("cad", "sim") if isinstance(m, dict) else ():
-                x = m.get(st) if isinstance(m.get(st), dict) else {}
-                used += [x.get("parts")] + [str(x.get("review") or "").rpartition("/")[0] + "/review_data.js" if x.get("review") else None]
-        used += [x.get("review_data") for x in scene.get("modules") or [] if isinstance(x, dict)] if isinstance(scene, dict) else []
-        self.used = {u for u in used if isinstance(u, str) and u}
+        self.given = (given or {}).get("files") or {}
+        self.modules = {p["module"] for p in chosen} | {p["id"] for p in chosen} | set((given or {}).get("modules") or ())
+        self.used = pages_in_use(index, scene)
 
     def __bool__(self) -> bool:
-        return bool(self.parts or self.marks)
+        return bool(self.modules or self.marks or self.given)
 
     def scope(self, rel: str):
         return self.scopes.get("/".join(rel.split("/")[:3]))
@@ -952,7 +966,11 @@ class Withheld:
         parts, end = rel.split("/"), PurePosixPath(rel).suffix.lower()
         if parts[0] == "modules" and parts[3:] == ["work", "trace.json"] and (self.scope(rel) or tuple(parts[1:3]) in self.marks):
             return "trace"
-        if not self.parts:
+        if rel in self.given:
+            if self.given[rel] is None or end in SHAPES and any(rel.startswith(f"modules/{p['module']}/") for p in self.parts):
+                return "drop"
+            return "drawn" if end == ".js" and self.scope(rel) else None
+        if not self.modules:
             return None
         if rel == REBUILT:
             return "zip"
@@ -1055,14 +1073,14 @@ class Withheld:
                     body["collision"] = with_box(body["collision"], b)  # what touches stays a box
         for key, at in landed:
             self.at.setdefault(key, []).append(at)
-        return DRAWN.match(data).group().rstrip() + b" " + json.dumps(value, ensure_ascii=False).encode("utf-8") + b";\n", ""
+        return redrawn(data, value), ""
 
     def rebuilt(self, jobs: list, spool: Path, left_out: list) -> list:
         """The jobs with the copies of the files that held such a part in place of them, and what was left out of them."""
         out, made = [], spool / "held"
         made.mkdir(exist_ok=True)
         for n, (rel, path) in enumerate(jobs):
-            how = self.judge(rel)
+            how, path = self.judge(rel), str(self.given.get(rel) or path)
             if how not in ("trace", "drawn", "zip"):
                 out.append((rel, path))
                 continue
@@ -1213,10 +1231,10 @@ def squeeze(digests: list, where: dict, dest: Path, stored: bool) -> tuple[list,
 
 def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), repo=(), thumb: Path | None = None, third_party: bool = False,
          private_only: bool = False, costs: bool = True, emails: bool = True, private: list | None = None, placeholders: dict | None = None,
-         library: dict | None = None) -> dict:
+         library: dict | None = None, given: dict | None = None) -> dict:
     """Write the project into the file `out` (with costs=False without what its sessions cost; with emails the addresses are hidden). The parts that may
     not be shared, or those `private` names ([{module, model, part}]), stay on this computer: the placeholders drawn for them ({(module folder, model,
-    part): {"mesh", "file", "sha256", "transform"}}), or boxes of their outer size, stand in for them. A project that uses a robot whose maker's files carry
+    part): {"mesh", "file", "sha256", "transform"}}), or boxes of their outer size, stand in for them. given: what stands in for the CAD files the person gave (given.py). A project that uses a robot whose maker's files carry
     no licence that allows public sharing is private only. Returns how much went in, what was left out, why it is private and what a person should look at before sending it."""
     root, out = root.resolve(), out.resolve()
     if not (root / "project.json").is_file():
@@ -1235,9 +1253,9 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     spool = Path(tempfile.mkdtemp(prefix=".packing_", dir=out.parent))
     try:
         index, records, library = read_index(root, "project.json"), records_of(root), library if library is not None else library_of()
-        held = Withheld(records, chosen_of(parts_of(records, index, library), private), index, read_index(root, "system/scene.json"), placeholders, library)
+        held = Withheld(records, chosen_of(parts_of(records, index, library), private), index, read_index(root, "system/scene.json"), placeholders, library, given)
         because = private_because(root)
-        rows = [(rel, why if why or not held.parts else "made again or old" if rel == PLACEHOLDERS else NOT_SHARED if held.judge(rel) == "drop" else None)
+        rows = [(rel, why if why or not held else "made again or old" if held.parts and rel == PLACEHOLDERS else NOT_SHARED if held.judge(rel) == "drop" else None)
                 for rel, why in walk(root, third_party)]
         left_out += [{"path": rel, "reason": why} for rel, why in rows if why]
         jobs, where, sizes, members = [(rel, base + rel.replace("/", os.sep)) for rel, why in rows if not why], {}, {}, []
@@ -1325,7 +1343,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
             user = re.compile(rf"(?<![A-Za-z0-9]){re.escape(Path.home().name)}(?![A-Za-z0-9])", re.I)
             z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": [
                 {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out], **({"private": held.card()} if held.parts else {}),
-                **({"private_because": because} if because else {})}, ensure_ascii=False, separators=(",", ":")))
+                **({"given": given["shown"]} if given and given["shown"] else {}), **({"private_because": because} if because else {})}, ensure_ascii=False, separators=(",", ":")))
             if thumb:
                 z.writestr("thumb" + thumb.suffix.lower(), without_place(thumb.read_bytes()), zipfile.ZIP_STORED)
             for d, data in texts:
@@ -1340,7 +1358,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     for x in left_out:
         reasons[x["reason"]] = reasons.get(x["reason"], 0) + 1
     return {"hidden": cleaner.hid, "accounts": len(names), "files": len(files) + len(zips), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
-            "private": held.card(), "private_because": because,
+            "private": held.card(), "private_because": because, "given": given["shown"] if given else [],
             "look": [{"what": k, "count": f["count"], "files": len(f["files"]), "where": f["files"][:3], "examples": f["examples"]}
                      for k, f in sorted(cleaner.found.items())]}
 
@@ -1546,8 +1564,10 @@ def not_shared_in(manifest: dict, read: dict) -> list[str]:
     index = text("project.json")
     parts = parts_of(records, index if isinstance(index, dict) else {})
     named = chosen_of(parts, manifest.get("private") if isinstance(manifest.get("private"), list) else [])
-    held = Withheld(records, [p for p in parts if p["auto"] or p in named], index if isinstance(index, dict) else {}, text("system/scene.json"))
-    if not held:
+    given = [x for x in manifest.get("given") or [] if isinstance(x, dict)] if isinstance(manifest.get("given"), list) else []
+    held = Withheld(records, [p for p in parts if p["auto"] or p in named], index if isinstance(index, dict) else {}, text("system/scene.json"),
+                    given={"files": {str(f): True for x in given for f in x.get("files") or []}})
+    if not held.parts:
         return []
     drawn_as, bad = drawn_points(text(PLACEHOLDERS), held)
     found = [PLACEHOLDERS] if bad else []
@@ -1664,6 +1684,7 @@ def main() -> int:
     p.add_argument("--private", action="append", default=[], metavar="MODULE:PART",
                    help="a part to leave out as a box of its outer size, besides those whose terms do not allow sharing")
     p.add_argument("--share", action="append", default=[], metavar="MODULE:PART", help="a part marked not for sharing that goes in as it is")
+    p.add_argument("--keep-cad", action="append", default=[], metavar="FILE", help="a CAD file put into the project that goes in as it is, not as a simple shape")
     p = sub.add_parser("check")
     p.add_argument("file", type=Path)
     p = sub.add_parser("open")
@@ -1688,12 +1709,17 @@ def main() -> int:
             given, kept = chosen_of(project_parts(a.project.resolve()), named(a.share)), named(a.private)
             private = [{k: p[k] for k in ("module", "model", "part")} for p in project_parts(a.project.resolve()) if p["auto"] and p not in given] + kept \
                 if a.private or a.share else None
-            r = pack(a.project, out, a.title or "", a.summary or "", a.word, a.repo, a.thumb, a.with_third_party, a.private_only, not a.without_costs, not a.keep_emails,
-                     private)
+            import given as GIVEN
+            with tempfile.TemporaryDirectory(prefix="shape_given_") as t:
+                simple = GIVEN.simple(a.project.resolve(), {x["id"] for x in GIVEN.listing(a.project.resolve()) if x["name"] in a.keep_cad}, Path(t))
+                r = pack(a.project, out, a.title or "", a.summary or "", a.word, a.repo, a.thumb, a.with_third_party, a.private_only, not a.without_costs, not a.keep_emails,
+                         private, given=simple)
             print(f"{out}\n{r['files']} files, {r['raw'] / 1e6:.1f} MB -> {r['size'] / 1e6:.1f} MB\nleft out: {r['left_out']}\nsharing: {r['sharing']}\nhidden: {r['hidden']}, accounts {r['accounts']}")
             for x in r["private"]:
                 print(f"{x['as'].upper()} {x['id']} {x['part']} {x['name']}" + (f" ({x['maker']})" if x["maker"] else "")
                       + {"placeholder": ": a placeholder stands in for it", "box": ": a box of its outer size stands in for it"}.get(x["as"], ": left out"))
+            for x in r["given"]:
+                print(f"CAD {x['name']}: " + {"simple": "a simple shape stands in for it", "given": "as it is"}.get(x["as"], "left out"))
             for x in r["private_because"]:
                 print(f"PRIVATE ONLY: the robot {x['robot']} is used, and {x['why']}")
             for x in r["look"]:

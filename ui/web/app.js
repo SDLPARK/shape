@@ -802,8 +802,13 @@
     const words = h("input", { type: "text", placeholder: "e.g. your institute, a partner, a person" }), error = h("p", { class: "err" });
     const body = h("div", { class: "stack" }), costs = h("input", { type: "checkbox" }), emails = h("input", { type: "checkbox", checked: true });
     const outs = h("div", { class: "stack", hidden: true });
-    let id = null, parts = null;
+    let id = null, parts = null, given = [];
     api("GET", "/api/p/" + encodeURIComponent(project) + "/parts").then((r) => { // the parts that may not be shared, ticked; the person adds or takes away
+      given = (r.given || []).map((g) => Object.assign({}, g, { box: h("input", { type: "checkbox", checked: true }) }));
+      if (given.length) outs.before(h("div", { class: "stack" }, h("b", { text: "CAD files you added" }),
+        h("p", { class: "sub", text: "We'll simplify the selected files by filling in holes and internal cavities while keeping each part's outer shape. Uncheck a file to keep the original." }),
+        h("div", { class: "stack parts-out" }, given.map((g) => h("label", { class: "row" }, g.box, h("span", { class: "grow" }, h("span", { text: g.name }),
+          h("div", { class: "sub" }, h("span", { text: g.module }), g.simple ? null : h("span", { text: "We can't simplify this file format, so we'll leave the file out." }))))))));
       parts = (r.parts || []).map((p) => Object.assign({}, p, { on: !!p.auto, shown: !!p.auto }));
       const list = h("div", { class: "stack parts-out" }), add = h("select", { "aria-label": "Add a part" });
       const draw = () => {
@@ -842,16 +847,16 @@
       const slow = setTimeout(() => { check.textContent = "Packing … this takes a few minutes"; }, 8000);
       try {
         const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked,
-          private: parts ? parts.filter((p) => p.on).map((p) => ({ module: p.module, model: p.model, part: p.part })) : undefined });
+          private: parts ? parts.filter((p) => p.on).map((p) => ({ module: p.module, model: p.model, part: p.part })) : undefined, keep: given.filter((g) => !g.box.checked).map((g) => g.id) });
         id = r.id;
         if (!dialog.open) { api("POST", at, { id: id }).catch(() => {}); return; }
         const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves",
-          "holds a part that may not be shared": "files with parts that may not be shared", "holds a part that may not be shared, which could not be told apart in it": "pages in which such a part could not be replaced" };
+          "holds a part that may not be shared": "files with original shapes", "holds a part that may not be shared, which could not be told apart in it": "pages in which such a part could not be replaced" };
         const out = Object.keys(r.left_out).map((k) => r.left_out[k] + " " + (word[k] || k));
         body.textContent = "";
         body.appendChild(h("h3", { text: "Save as .shape" }));
         body.appendChild(h("p", { text: r.files + " files, " + mb(r.raw) + ", " + mb(r.size) + " as one file." }));
-        if (out.length) body.appendChild(h("p", { class: "sub", text: "Left out: " + out.join(", ") + "." }));
+        if (out.length) body.appendChild(h("p", { class: "sub" }, h("span", { text: "Left out:" }), out.map((t, i) => h("span", { text: " " + t + (i < out.length - 1 ? "," : ".") }))));
         const held = r.private || [], names = (list) => list.slice(0, 6).map((p) => p.name).join(", ") + (list.length > 6 ? ", …" : "");
         const drawn = held.filter((p) => p.as === "placeholder"), boxed = held.filter((p) => p.as === "box"), gone = held.filter((p) => p.as === "left out");
         if (drawn.length) body.appendChild(h("p", { text: (drawn.length === 1 ? "1 part is shown as a placeholder" : drawn.length + " parts are shown as placeholders") + " in the file (" + names(drawn) + ")." }));
@@ -859,6 +864,12 @@
           : "The file uses boxes for " + boxed.length + " parts (" + names(boxed) + ") because SHAPE couldn't draw placeholders for them.") }));
         if (boxed.length && (r.placeholders || {}).error) body.appendChild(h("p", { class: "sub", text: "Something went wrong. " + r.placeholders.error }));
         if (gone.length) body.appendChild(h("p", { text: "The file excludes " + (gone.length === 1 ? "1 part" : gone.length + " parts") + " (" + names(gone) + ") and the pages that show " + (gone.length === 1 ? "it" : "them") + "." }));
+        [["simple", "We simplified these CAD files: "], ["given", "We kept these CAD files in their original form: "], ["left out", "We couldn't simplify these CAD files, so we left them out: "]].forEach(([as, said]) => {
+          const some = (r.given || []).filter((g) => g.as === as);
+          if (some.length) body.appendChild(h("p", { text: said + names(some) + "." }));
+        });
+        const still = (r.given || []).flatMap((g) => (g.open || []).map((n) => ({ name: n })));
+        if (still.length) body.appendChild(h("p", { text: "We couldn't fill in all the holes in these parts: " + names(still) + "." }));
         const robots = (r.private_because || []).filter((x) => x.kind === "robot").map((x) => x.robot);
         if (robots.length) body.appendChild(h("p", { class: "err", text: "Keep this file private: the licence of the robot files (" + robots.join(", ") + ") does not allow public sharing." }));
         const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);

@@ -547,7 +547,7 @@ def put(root: Path, key: str, name: str, data: bytes, write, inside) -> dict:
                 place(pages[path][1], d, entry, side, Q, T)
             os.replace(new, dest)
             for path, (was, value) in pages.items():
-                write(path, B.DRAWN.match(was).group().rstrip() + b" " + json.dumps(value, ensure_ascii=False).encode("utf-8") + b";\n")
+                write(path, B.redrawn(was, value))
         finally:
             new.unlink(missing_ok=True)
         write(root / SIDECAR, json.dumps(side, ensure_ascii=False, indent=1).encode("utf-8"))
