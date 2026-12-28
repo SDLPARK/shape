@@ -677,6 +677,25 @@ def renames_since(md: Path, was: str | None) -> dict:
 
 RENAME = ("import json,sys; from cadtwin.jsonio import read_json, write_json; from cadtwin.rigid.contract import record_version\n"
           "doc, names = read_json(sys.argv[1]), json.loads(sys.argv[2]); n = 0\n"
+          "old, new = (read_json(f)['occurrences'] if f else [] for f in (sys.argv[3:] or ['', '']))\n"
+          "def places(rows, names={}):\n"
+          "    out = {}\n"
+          "    for o in rows:\n"
+          "        out.setdefault(tuple(names.get(x, x) for x in o.get('names_path') or [o.get('name')]), []).append(o['occurrence_id'])\n"
+          "    return out\n"
+          "now, ids = places(new), {}\n"
+          "for path, had in places(old, names).items():\n"
+          "    if len(had) == len(now.get(path, [])):\n"
+          "        ids.update(zip(had, now[path]))\n"
+          "called, lost, shifted = {o['occurrence_id']: o.get('name') for o in old}, [], 0\n"
+          "def follow(x):\n"
+          "    global shifted\n"
+          "    for k, v in list(x.items() if isinstance(x, dict) else enumerate(x)):\n"
+          "        if isinstance(v, (dict, list)): follow(v)\n"
+          "        elif isinstance(v, str) and v.startswith('occ:'):\n"
+          "            if v not in ids: lost.append(str(called.get(v) or v))\n"
+          "            elif ids[v] != v: x[k] = ids[v]; shifted += 1\n"
+          "follow({k: v for k, v in doc.items() if k != 'interview'})\n"
           "def walk(x):\n"
           "    global n\n"
           "    if isinstance(x, dict):\n"
@@ -688,9 +707,11 @@ RENAME = ("import json,sys; from cadtwin.jsonio import read_json, write_json; fr
           "for key in ('bodies', 'excluded', 'splits', 'functional_spaces', 'flexible'):\n"
           "    for row in doc.get(key) or []:\n"
           "        walk(row.get('parts' if key == 'flexible' else 'select') if isinstance(row, dict) else None)\n"
-          "if n:\n"
-          "    write_json(sys.argv[1], doc); record_version(sys.argv[1], 'agent', 'the tool: ' + str(n) + ' selectors follow parts that got another name in the CAD: ' + json.dumps(names, ensure_ascii=False))\n"
-          "print(json.dumps({'ok': True, 'renamed': n}))")
+          "said = ([str(n) + ' selectors follow parts that got another name in the CAD: ' + json.dumps(names, ensure_ascii=False)] if n else []) + (\n"
+          "    [str(shifted) + ' selectors follow parts that got another number in the CAD'] if shifted else [])\n"
+          "if said and not lost:\n"
+          "    write_json(sys.argv[1], doc); record_version(sys.argv[1], 'agent', 'the tool: ' + '; '.join(said))\n"
+          "print(json.dumps({'ok': True, 'renamed': n, 'shifted': shifted, 'lost': sorted(set(lost))}))")
 
 
 def prompt_file(name: str) -> Path:
@@ -1161,16 +1182,18 @@ CHANGED = ("import json,sys; from cadtwin.jsonio import read_json; from cadtwin.
 CARRIED = "carried_over.json"
 
 
-def carried_note(md: Path, was: str, log) -> dict:
-    now = next((md / "work" / "inventory").rglob("inventory.json"))
-    old = None
+def inventory_of(md: Path, was: str) -> Path | None:
     for f in sorted((md / "work").glob("inventory_old_*/**/inventory.json"), reverse=True):
         try:
             if RI.read_json(f)["source"]["sha256"] == was:
-                old = f
-                break
+                return f
         except (OSError, ValueError, KeyError, TypeError):
             continue
+    return None
+
+
+def carried_note(md: Path, was: str, log) -> dict:
+    now, old = next((md / "work" / "inventory").rglob("inventory.json")), inventory_of(md, was)
     got = mcp(md, CHANGED, old, now, md / "work" / "contract.json", json.dumps(touched_since(md, was)["parts"], ensure_ascii=False)) if old else {}
     note = {"time": RI.now(), "step_before": str(was)[:12], "step_after": RI.sha256(RI.base_step(md))[:12],
             **({k: got.get(k) or [] for k in ("parts", "bodies", "joints", "spaces")} if got.get("ok") is True else
@@ -1297,12 +1320,19 @@ def carry_over(md: Path, log) -> bool | None:
         log(f"The model of stage 3 is not taken over to the fixed CAD by itself: {len(opened)} parts cannot be followed for certain ("
             + "; ".join(opened[:3]) + (" ..." if len(opened) > 3 else "") + f"). See work\\{CAD_IDENTITY} and logs\\cad_identity.jsonl.")
         return False
-    names = renames_since(md, was)
+    names, now = renames_since(md, was), next((md / "work" / "inventory").rglob("inventory.json"))
+    moved = mcp(md, RENAME, contract, json.dumps(names, ensure_ascii=False), inventory_of(md, was) or "", now)
+    if moved.get("ok") is not True or moved.get("lost"):
+        lost = moved.get("lost") or [str(moved.get("error"))]
+        log(f"The model of stage 3 is not taken over to the fixed CAD by itself: {len(lost)} parts it names by their number are not found again ("
+            + ", ".join(lost[:3]) + (" ..." if len(lost) > 3 else "") + "). Stage 3 makes the model again.")
+        return False
+    if moved.get("shifted"):
+        log(f"{moved['shifted']} selectors of the model follow parts that got another number in the CAD.")
     if names:
-        moved = mcp(md, RENAME, contract, json.dumps(names, ensure_ascii=False))
         log(f"{moved.get('renamed', 0)} selectors of the model follow parts that got another name in the CAD: "
             + ", ".join(f"{a} -> {b}" for a, b in list(names.items())[:6]) + (" ..." if len(names) > 6 else ""))
-    got = mcp(md, RESOLVE, contract, next((md / "work" / "inventory").rglob("inventory.json")))
+    got = mcp(md, RESOLVE, contract, now)
     if got.get("ok") is True and not got.get("errors"):
         log("The model of stage 3 is taken over to the fixed CAD: its bodies, joints and spaces find their parts as before.")
         if boxed := drawn_by_hand(RI.read_json(contract), carried_note(md, was, log)):

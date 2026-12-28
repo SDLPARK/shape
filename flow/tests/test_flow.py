@@ -4079,9 +4079,17 @@ check("cad: before the system is made, the CAD page gets the arm of the design w
       "the frame of its flange, on which that gripper is drawn; what the system stage made is left as it is",
       not kept_ and page_["pose"] == ARM.base_pose(bare_["modules"][1]["asset"]["at"]) and np.allclose(page_["flange"], eef_, atol=1e-6)
       and page_["bodies"] and {b["name"] for b in page_["bodies"]} <= set(own_["meshes"]), (kept_, page_.get("pose"), page_.get("flange")))
-wo, co = grip_run(grasp_mm=None, closes="squeeze")
+wl, cl = grip_run(closes="squeeze")
+tl = next(c for c in cl.values() if c["check"] == "tool_opening")
+check("system: when the model of the person's gripper calls its only joint with a drive otherwise than the concept, that joint closes it: the arm "
+      "carries with it, and a check says that this was measured",
+      [(s["operation"], s["state"]) for s in wl["steps"]][:4] == [(s["operation"], s["state"]) for s in wg["steps"]][:4]
+      and "the motion fingers closes it" in tl["reason"], ([(s["operation"], s["state"], s["why"]) for s in wl["steps"]], tl))
+two_ = pg / "concept" / "input" / "robots" / "grip2.urdf"
+two_.write_text(re.sub(r"<mimic[^>]*/>", "", two_.with_name("grip.urdf").read_text(encoding="utf-8")), encoding="utf-8")
+wo, co = grip_run(grasp_mm=None, closes="squeeze", urdf="grip2.urdf")
 so = wo["steps"]
-check("system: when the model of the person's gripper has no joint for the motion that closes it, the arm's carries are not planned: "
+check("system: when the model of the person's gripper has two joints with a drive and neither is the motion that closes it, the arm's carries are not planned: "
       "their rows are open, each with an unknown check that names what is open",
       [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
       and co[so[1]["check"]]["status"] == "unknown" and "no joint of its model is the motion squeeze that closes it" in so[1]["why"]

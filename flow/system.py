@@ -3178,7 +3178,7 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
     """A gripper of the person's own (a module of role tool) as robots/_tools/<id>.json gives a gripper of the list. Its URDF is written into
     `out` with its meshes, its links and joints named <id>_<name>; the origin of its root link is the middle of its mounting face and +z the
     way it points; the TCP lies on that axis at the grasp line, its y axis along the way the fingers close; the drive is the joint of the
-    motion that closes it, open the end of that joint where the fingers stand further apart. What the person did not give is measured on the
+    motion that closes it (a model of another name has it when it is the only joint with a drive), open the end of that joint where the fingers stand further apart. What the person did not give is measured on the
     model (`fingers`; `tool.measured` names it). Returns the gripper (None without a model) and what is still open (`gap`)."""
     import xml.etree.ElementTree as ET
     AR, t, mid = add_robot(), c.get("tool") or {}, c["id"]
@@ -3226,6 +3226,8 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
     by = {j["name"]: j for j in joints}
     hit, gap = joint_of(known, t["closes"]) if known and t.get("closes") else None, list(gap)
     drive = f"{mid}_{hit}" if hit else next((n for n in by if t.get("closes") and norm(n) == norm(f"{mid}_{t['closes']}")), None)
+    lone = [j["name"] for j in joints if j["type"] != "fixed" and not j.get("mimic")]
+    named, drive = bool(drive), drive or (lone[0] if t.get("closes") and len(lone) == 1 else None)
     if t.get("closes") and not drive:
         gap.append(f"no joint of its model is the motion {t['closes']} that closes it")
     cup, got = bool(t.get("suction")), None
@@ -3238,7 +3240,7 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
         gap.append(f"which end of its joint {drive} opens it (its fingers do not move apart along it)" if drive else "the motion that closes it")
     drive, o, g_ = (got or {}).get("drive") or drive, t.get("opening_mm"), t.get("grasp_mm")
     measured = {k: got[k] for k, v in (("opening_mm", o), ("grasp_mm", g_)) if got and v is None and got.get(k) is not None}
-    if not t.get("closes") and got and not cup:
+    if not named and got and not cup:
         measured["closes"] = drive.removeprefix(f"{mid}_")
     far = (known.get(str(drive).removeprefix(f"{mid}_")) or {}).get("values") or {}
     far = next((far[e] for e in ("lower", "upper") if got and drive and by[drive].get(e) == got["open"] and (far.get(e) or {}).get("status") == "assumed"), None)

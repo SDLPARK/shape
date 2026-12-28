@@ -1176,7 +1176,7 @@ def clean_one(job: tuple) -> tuple:
             inside = None
         if inside and not (all(good_path(m[0]) and m[4] in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for m in inside) and len({m[0].lower() for m in inside}) == len(inside)):
             inside = None
-    changed = new != data or inside is not None
+    changed = new != data or inside is not None or rel == "project.json"  # an open page writes project.json again while the rest is packed
     if changed and not (spool / digest).exists():
         part = spool / f"{digest}.{os.getpid()}"
         part.write_bytes(new)

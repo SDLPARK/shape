@@ -86,6 +86,24 @@ check("open: a new folder beside the one that is there, nothing of the sender's 
       and json.loads((got / B.RECEIVED).read_text(encoding="utf-8"))["file"] == "sent.shape", (got.name, index, design))
 
 
+real = B.cleaned
+
+
+def meanwhile(jobs, *given):  # the open page asks how the project stands, which writes project.json again
+    out = real(jobs, *given)
+    (got / "project.json").write_text(json.dumps({**index, "updated": "later"}), encoding="utf-8")
+    return out
+
+
+kept = (got / "project.json").read_bytes()
+B.cleaned = meanwhile
+B.pack(got, TMP / "busy.shape")
+B.cleaned = real
+(got / "project.json").write_bytes(kept)
+check("save: project.json written again while the project is packed goes in as it was read, so the file opens",
+      "project.json" in {f["path"] for f in json.loads(zipfile.ZipFile(TMP / "busy.shape").read("manifest.json"))["files"]})
+
+
 def bad(change):
     z, out = zipfile.ZipFile(TMP / "lab.shape"), io.BytesIO()
     parts = {n: z.read(n) for n in z.namelist()}

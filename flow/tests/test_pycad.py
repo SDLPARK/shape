@@ -273,6 +273,22 @@ doc = RI.read_json(contract)
 check("selectors of the model take the new name of a part; nothing else that happens to carry the name does",
       res.get("ok") is True and res.get("renamed") == 2 and doc["flexible"] == [{"name": "lead", "parts": [{"name": "Lead"}]}] and doc["bodies"][0]["select"] == [{"name": "Guide post"}, {"name": "Base plate"}]
       and doc["joints"] == [{"name": "Post"}] and doc["bodies"][0]["name"] == "post", (res, doc))
+row_ = lambda i, *path: {"occurrence_id": f"occ:{i}", "name": path[-1], "names_path": ["Unit", *path]}  # noqa: E731
+for f_, rows_ in {"old": [row_(1, "Plate"), row_(2, "Post"), row_(3, "Pin"), row_(4, "Pin")],
+                  "new": [row_(1, "Plate"), row_(2, "Cover"), row_(3, "Guide post"), row_(4, "Pin"), row_(5, "Pin")]}.items():
+    RI.write_json(TMP / f"{f_}_inv.json", {"occurrences": rows_})
+by_number = {"schema": "rigid_contract.v2", "bodies": [{"name": "slide", "select": [{"id": "occ:2"}, {"id": "occ:4"}]}, {"name": "base", "select": [{"id": "occ:1"}]}],
+             "joints": [{"name": "travel", "driver": "occ:3"}], "collision": {"omit_select": [{"id": "occ:2"}]}}
+RI.write_json(contract, by_number)
+res = AF.mcp(md, AF.RENAME, contract, json.dumps({"Post": "Guide post"}), TMP / "old_inv.json", TMP / "new_inv.json")
+doc = RI.read_json(contract)
+RI.write_json(contract, {**by_number, "joints": [{"name": "travel", "driver": "occ:9"}]})
+gone = AF.mcp(md, AF.RENAME, contract, json.dumps({}), TMP / "old_inv.json", TMP / "new_inv.json")
+check("a part the model names by its number in the CAD is the same part after a fix that put another one before it, also under a new name and among equal names; "
+      "a part that is not found again is named and the model stays as it was",
+      res.get("ok") is True and res.get("lost") == [] and [[s["id"] for s in b["select"]] for b in doc["bodies"]] == [["occ:3", "occ:5"], ["occ:1"]]
+      and doc["joints"][0]["driver"] == "occ:4" and doc["collision"]["omit_select"] == [{"id": "occ:3"}]
+      and gone.get("lost") == ["Post", "occ:9"] and RI.read_json(contract)["bodies"] == by_number["bodies"], (res, doc, gone))
 names_ = ["Frame", "Upper nest", "Upper ear", "Lower nest", "Lower ear"]
 inv_ = {"source": {"sha256": "s"}, "occurrences": [{"occurrence_id": f"o{i}", "parent_id": None, "name": n, "is_assembly": False, "error": None, "world_matrix": [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], "bbox_world_m": {"min": [i, 0, 0], "max": [i + 1, 1, 1]}}
                                                    for i, n in enumerate(names_)]}
