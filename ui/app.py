@@ -202,13 +202,17 @@ def version() -> str:
 
 
 def fetch() -> str:
-    """Fetch what GitHub has; '' or what went wrong. origin/HEAD is then the branch GitHub shows first, which is where new versions go."""
+    """Fetch the branch GitHub shows first, which is where new versions go, as origin/HEAD; '' or what went wrong."""
     try:
-        got = git("fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*", timeout=900)
-        got = got if got.returncode else git("remote", "set-head", "origin", "--auto", timeout=60)
+        got = git("ls-remote", "--symref", "origin", "HEAD", timeout=60)
+        if first := re.match(r"ref: refs/heads/(\S+)", got.stdout):
+            to = f"refs/remotes/origin/{first[1]}"
+            got = git("fetch", "--quiet", "origin", f"+refs/heads/{first[1]}:{to}", timeout=900)
+            if not got.returncode:
+                got = git("symbolic-ref", "refs/remotes/origin/HEAD", to)
     except subprocess.TimeoutExpired:
         return "GitHub did not answer."
-    return fault_of(got.stderr, "GitHub could not be reached") if got.returncode else ""
+    return "" if first and not got.returncode else fault_of(got.stderr, "GitHub could not be reached")
 
 
 def newer() -> list[str]:
@@ -218,13 +222,13 @@ def newer() -> list[str]:
     return [said for _, said in itertools.takewhile(lambda x: x[0] != here, rows)]
 
 
-def step_to_new() -> tuple:
-    """The git command that brings this copy to the new version. A published copy whose branch has ended goes over to the new branch;
-    one with commits of its own is only ever moved forward, so that they are not lost."""
+def steps_to_new() -> list[tuple]:
+    """The git commands that bring this copy to the new version. A published copy whose branch has ended goes over to the new branch, which
+    a clone of one branch (--depth 1) has to be told of; one with commits of its own is only ever moved forward, so that they are not lost."""
     if git("merge-base", "--is-ancestor", "HEAD", "origin/HEAD").returncode and git("branch", "-r", "--contains", "HEAD").stdout.strip():
-        to = git("rev-parse", "--abbrev-ref", "origin/HEAD").stdout.strip()
-        return "checkout", "-B", to.removeprefix("origin/"), "--track", to
-    return "merge", "--ff-only", "origin/HEAD"
+        to = git("rev-parse", "--abbrev-ref", "origin/HEAD").stdout.strip().removeprefix("origin/")
+        return [("remote", "set-branches", "origin", to), ("checkout", "-B", to, "--track", f"origin/{to}")]
+    return [("merge", "--ff-only", "origin/HEAD")]
 
 
 def new_version() -> dict:
@@ -236,7 +240,7 @@ def new_version() -> dict:
         return {"checked": False, "said": said}
     new = newer()
     return {"checked": True, "head": head.stdout.strip(), "version": version(), "behind": len(new), "new": new[:8],
-            "how": ["git fetch", " ".join(("git", *step_to_new())), "git submodule update --init", *filter(None, [" ".join(sync_command())])]}
+            "how": [*(" ".join(("git", *c)) for c in steps_to_new()), "git submodule update --init", *filter(None, [" ".join(sync_command())])]}
 
 
 def sync_command() -> list:
@@ -309,7 +313,7 @@ def update() -> dict:
         if not fault and not newer():
             return {"updated": False, "same": True}
         try:
-            for cmd in () if fault else (step_to_new(), ("submodule", "update", "--init")):
+            for cmd in () if fault else (*steps_to_new(), ("submodule", "update", "--init")):
                 r = git(*cmd, timeout=900)
                 if r.returncode:
                     fault = fault_of(r.stderr, "git failed")

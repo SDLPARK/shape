@@ -103,7 +103,8 @@ def audit_stream(stream: Path, md: Path) -> dict:
             texts = [c] if isinstance(c, str) else [x.get("text", "") for x in c or [] if isinstance(x, dict) and x.get("type") == "text"]
             if texts:
                 inbound.append({"type": "user", "why": "user text outside the prompt", "text": " ".join(texts)[:200]})
-    mine = re.compile(r"[^\s\"'()\[\]]*/\.claude/projects/" + re.escape(slug) + "/" + re.escape(sid) + r"/tool-results(?:/[^\s\"'()\[\],;]*)?") if sid else None
+    # A match starts only where a word starts: a picture in the record is one word of millions of letters, and trying each letter took hours.
+    mine = re.compile(r"(?<![^\s\"'()\[\],;])[^\s\"'()\[\]]*/\.claude/projects/" + re.escape(slug) + "/" + re.escape(sid) + r"/tool-results(?:/[^\s\"'()\[\],;]*)?") if sid else None
     for uid, b in uses.items():
         t = "\n".join(norm(s) for s in strings(b.get("input")))
         if mine:

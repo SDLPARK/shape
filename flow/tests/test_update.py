@@ -90,7 +90,7 @@ for f in ("licence.py", "models.py", "live.py", "api_prices.json"):
 (SRC / ".gitignore").write_text("__pycache__/\n.runtime/\n")
 git(SRC, "submodule", "add", "-q", str(PARTS), "3_sim")
 release({}, "first")
-git(TMP, "clone", "-q", "--recurse-submodules", str(SRC), str(COPY))
+git(TMP, "clone", "-q", "--depth", "1", "--recurse-submodules", SRC.as_uri(), str(COPY))  # as the install guide does: one branch, one commit
 (TMP / "bin").mkdir()  # a uv that writes down what it was asked and which list it installed
 (TMP / "bin" / "uv.py").write_text("""import json, sys
 from pathlib import Path
@@ -205,7 +205,7 @@ try:
     check("a branch with the same files in other commits is no new version", last == {"updated": True} and same["checked"] and same["behind"] == 0 and still == {"updated": False, "same": True}, (last, same, still))
     release({"VERSION": "1.0.3\n"}, "V1.0.3")
     news = ask("POST", "/api/version")[1]
-    check("only what is new on that branch is told", news["behind"] == 1 and news["new"] == ["V1.0.3"] and news["how"][1] == "git checkout -B release --track origin/release", news)
+    check("only what is new on that branch is told", news["behind"] == 1 and news["new"] == ["V1.0.3"] and news["how"][:2] == ["git remote set-branches origin release", "git checkout -B release --track origin/release"], news)
     css.write_text(mine, encoding="utf-8", newline="\n")
     moved = ask("POST", "/api/update")[1]
     now = up(now["started"])
