@@ -285,16 +285,41 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         near = tree.query_ball_point(item[:3, 3] + item[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)))
         if not near:
             return None
-        X, L = (points[near] - item[:3, 3]) @ item[:3, :3], label[near]
+        inside = within((points[near] - item[:3, 3]) @ item[:3, :3], m)
+        return names[label[near][inside][0]] if inside.any() else None
+
+    def within(X, m):
+        """Which points, in the frame of an item, lie in it."""
+        s = m["size_m"]
         half = [inner_half(v) for v in s[:-1]]
         z0, z1 = inner_height(s[-1])
         inside = (X[:, 2] > z0) & (X[:, 2] < z1)
         inside &= (X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1])
-        return names[L[inside][0]] if inside.any() else None
+        if m.get("solid"):  # the item as it is drawn; what stands on it stays a box
+            own = inside & (X[:, 2] < m["solid"]["high"])
+            k = np.rint((X[own] - m["solid"]["lo"]) / m["solid"]["step"]).astype(int)
+            deep = np.all((k >= 0) & (k < m["solid"]["in"].shape), axis=1)
+            deep[deep] = m["solid"]["in"][tuple(k[deep].T)]
+            inside[own] = deep
+        return inside
+
+    def between(a, b, m):
+        """What an item with a drawing meets from one pose to the next: a wall of it may be thinner than the way between them."""
+        s, way = m["size_m"], np.linalg.norm(b[:3, 3] - a[:3, 3]) + max(m["size_m"]) * np.linalg.norm(b[:3, :3] - a[:3, :3])
+        near = tree.query_ball_point((a[:3, 3] + b[:3, 3]) / 2 + a[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)) + way / 2) if tree and way > m["solid"]["step"] else []
+        P = points[near] if near else np.zeros((0, 3))
+        close = np.all(np.abs((P - a[:3, 3]) @ a[:3, :3] - [0, 0, s[-1] / 2]) < np.array([s[0], s[-2], s[-1]]) / 2 + way, axis=1)
+        if not close.any():
+            return None
+        u = np.linspace(0, 1, math.ceil(way / m["solid"]["step"]) + 1)[1:-1, None, None]
+        T = a + u * (b - a)
+        inside = within(((P[close] - T[:, None, :3, 3]) @ T[:, :3, :3]).reshape(-1, 3), m).reshape(len(u), -1)
+        return names[label[near][close][inside.any(axis=0)][0]] if inside.any() else None
 
     def hits(poses, item, m):
         return outside(poses, item, m) or own(poses, item, m)
 
+    hits.between = between
     return hits
 
 
@@ -570,7 +595,7 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
             model["home"] = rests[r["by"]] or model["home"]
         parts, gone = in_the_way(carried(obstacles, r.get("moved") or {}), r)
         away.update(gone)
-        move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
+        move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "grip_at", "at") if r.get(k) is not None}
         key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"],
                                          *([rests[r["by"]]] if rests[r["by"]] else []), *([tp] if (tp := ARM.tool_parts(d, r["by"])) else [])],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]

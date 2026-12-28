@@ -733,6 +733,15 @@ def for_place(op: str, plays: list, first: dict, here: dict, axes: dict) -> tupl
     return out, ", ".join(dict.fromkeys(said))
 
 
+def to_seat(op: str, plays: list, now: dict, seat: str, places: list, stands: dict) -> list[dict]:
+    """The moves that bring a module to the one of several places it takes an item from: what stands otherwise at each of them, and no step of the
+    operation takes to this one."""
+    want = stands[seat]
+    return [{"joint": j, "to": want.get(j, 0.0), "speed": None, "wait_s": 0.0, "for_seat": True} for j in dict.fromkeys(j for s in places for j in stands[s])
+            if len({round(stands[s].get(j, 0.0), 5) for s in places}) > 1 and abs(now.get(j, 0.0) - want.get(j, 0.0)) > 5e-4
+            and not any(s.get("operation") == op and s.get("joint") == j and abs(s["to"] - want.get(j, 0.0)) < 5e-4 for s in plays)]
+
+
 def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | None = None, gear: dict | None = None) -> list[dict]:
     """The moves of an operation in their order. What starts with another move goes with it (`beside`), and so does what the CAD record moves with it."""
     ex = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
@@ -1155,8 +1164,8 @@ def bearer(F: list, A: list, D: list, bodies: dict, kind: dict, times: list, ski
     return best and best[1:]
 
 
-def outline(file: Path, size: list) -> list | None:
-    """The drawn outline of a round item that stands (`steps` of form_of), mm by mm from its foot up; None when what is drawn is not of the size the design gives."""
+def drawn_item(file: Path):
+    """What is drawn of an item, from the middle of its foot (m)."""
     import base64
 
     import numpy as np
@@ -1165,12 +1174,56 @@ def outline(file: Path, size: list) -> list | None:
     v = json.loads(text[text.index("{"):].rstrip().rstrip(";"))["bodies"][0]["visual"]
     V = np.frombuffer(base64.b64decode(v["p"]), "<f4").reshape(-1, 3).astype(float)
     F = np.frombuffer(base64.b64decode(v["i"]), "<u2" if v["it"] == "u16" else "<u4").reshape(-1, 3).astype(np.int64)
-    P = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 40000, seed=0)[0]])
+    return trimesh.Trimesh(V, F, process=False)
+
+
+def drawn_points(file: Path):
+    import numpy as np
+    import trimesh
+    mesh = drawn_item(file)
+    return np.vstack([mesh.vertices, trimesh.sample.sample_surface(mesh, 40000, seed=0)[0]])
+
+
+def item_solid(file: Path, size: list) -> dict | None:
+    """The inside of an item as it is drawn, for the test of an arm's way (reach.tester): cells of half a millimetre or more, from 1 mm under its surface
+    on (what only touches is not in it), or the middle where the item is thinner; None when what is drawn is not of the size the design gives (m)."""
+    import numpy as np
+    from scipy import ndimage as ND
+    mesh = drawn_item(file)
+    if np.abs(mesh.extents - size).max() > 0.002:
+        return None
+    step = max(0.0005, float(max(mesh.extents)) / 200)
+    cells = mesh.voxelized(step).fill()
+    deep = ND.distance_transform_edt(np.pad(cells.matrix, 1))
+    inner = (deep > 0.999 + 0.001 / step) | (deep > 0) & (deep == ND.maximum_filter(deep, 3))
+    return {"lo": (cells.transform[:3, 3] - step).tolist(), "step": step, "high": size[-1], "in": inner}
+
+
+def outline(file: Path, size: list) -> list | None:
+    """The drawn outline of a round item that stands (`steps` of form_of), mm by mm from its foot up; None when what is drawn is not of the size the design gives."""
+    import numpy as np
+    P = drawn_points(file)
     r, z, n = np.hypot(P[:, 0], P[:, 1]), P[:, 2], math.ceil(size[-1] * 1000)
     if abs(z.min()) > 0.002 or abs(z.max() - size[-1]) > 0.002 or abs(r.max() - size[0] / 2) > 0.002:
         return None
     at = [r[(z >= (k - 1) / 1000) & (z <= (k + 2) / 1000)] for k in range(n)]
     return [[k / 1000, float(x.max()) if len(x) else size[0] / 2] for k, x in enumerate(at)]
+
+
+def grip_checks(p: Path, geo: list, arms: dict, kinds: dict, drawn: dict, C, checks: list) -> None:
+    """Where an item names the part a gripper holds (`grip_at`), the open fingers go down round that part and meet nothing else of the item as it is drawn."""
+    for who, i in dict.fromkeys((g["by"], g["kind"]) for g in geo if g.get("grip_at") and g["grip"] == "top" and g["kind"] in drawn and g["by"] in arms):
+        room = next((r for t in arms[who]["robot"].get("tools") or [] for r in [C.tool_room(t, kinds[i])] if r), None)
+        if not room:
+            continue
+        g, (along, across, low, _) = kinds[i]["grip_at"], room["fingers"]
+        X = 1000 * drawn_points(p / drawn[i]) - [*g["at_mm"], kinds[i]["size_mm"][-1]]
+        u, v = (abs(X[:, k]) for k in ((0, 1) if g["along"] == "x" else (1, 0)))
+        u = u[(u < along / 2) & (v < across / 2) & (X[:, 2] > low)]
+        wide = 2 * float(u.max()) if len(u) else 0.0
+        put_check(checks, "item_grip", "pass" if abs(wide - g["wide_mm"]) <= 1 else "fail",
+                  f"the fingers of {who} go down round the part of {i} {kinds[i].get('name') or ''} that `grip_at` names, {g['wide_mm']:g} mm wide along {g['along']}; "
+                  f"its drawing is {wide:.1f} mm wide there, over the {across:g} mm the fingers take", modules=[who], select={"module": who, "item": i})
 
 
 def over_neck(low: dict, top: dict | None, at_mm: list) -> bool:
@@ -2330,7 +2383,7 @@ def write_links(p: Path, d: dict, doc: dict) -> str:
 
 
 BACK = {"concept": "stage 1 (concept)", "cad": "stage 2 (CAD)", "sim": "stage 3 (simulation model)", "motion": "the design's motion script"}
-SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_found", "row_no_step", "row_no_model", "row_concept", "item_size")
+SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_found", "row_no_step", "row_no_model", "row_concept", "item_size", "item_grip")
 TOOL = ("cad_check_error", "joint_not_found", "entry", "run", "unmapped", "blowup", "contact_report", "carrier_filter")
 
 
@@ -2590,6 +2643,9 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 say(("cad", one) if ms else "concept", "the CAD of this module draws the item with its parts" if ms else
                     "the size of an item and the file that shows it are in the concept", "Draw the item in the size the concept gives it, or leave it out." if ms else
                     "Find out from the request which size is right. Correct `size_mm`, or leave `file` out when the file has a wrong unit and say so.", module=one)
+        elif kind == "item_grip":
+            say("concept", "the part of an item that a gripper holds is in the concept", "Correct `grip_at` of the item from its drawing: `at_mm` where the fingers, "
+                "as broad as reference/ROBOTS.md gives them, meet nothing but the part, and `wide_mm` its width there.")
         elif kind == "moving_clear":
             say(("cad", one), "the motions and the parts they meet are drawn and explained in the CAD of this module",
                 "Change the parts or the range of the motion so that the moving parts stay inside the envelope and meet no other part.", module=one)
@@ -3890,7 +3946,7 @@ def run(p: Path, a=None) -> int:
         if not own or a["own"]["open"] or not own.get("opening_mm"):
             continue
         lo, hi = own["opening_mm"]
-        wide = {i: min(kinds[i]["size_mm"][:-1]) for i in dict.fromkeys(str(o.get("item")) for o in d.get("operations") or []
+        wide = {i: C.grip_width(kinds[i]) for i in dict.fromkeys(str(o.get("item")) for o in d.get("operations") or []
                                                                         if o.get("by") == mid and (o.get("grip") or "top") in ("top", "side")) if kinds.get(i, {}).get("size_mm")}
         over = sorted(i for i, v in wide.items() if not lo - 0.5 <= v <= hi + 0.5)
         put_check(checks, "tool_opening", "fail" if over else "unknown" if own["measured"].get("assumed") else "pass",
@@ -3946,6 +4002,7 @@ def run(p: Path, a=None) -> int:
     outcomes = scenario(getattr(a, "scenario", None))
     W = C.walk(d, outcomes or None) if d.get("operations") else {"rows": [], "geo": [], "samples": 0}
     geo = {g["n"]: g for g in W["geo"]}
+    grip_checks(p, W["geo"], arms, kinds, drawn, C, checks)
     at, held = {i["id"]: i["seat"] for i in items}, {}
     soon, made = {i["id"] for i in items if kinds[i["type"]].get("made_by")}, {}  # items an operation of the batch has yet to make; when each was made
     q = {mid: dict(mod["home"]) for mid, mod in mods.items()}
@@ -3986,6 +4043,8 @@ def run(p: Path, a=None) -> int:
 
     def size(inst):
         return [v / 1000 for v in kinds[inst.split(".")[0]]["size_mm"]]
+
+    solids = {k: s for k, f in drawn.items() if any(g["kind"] == k for g in W["geo"]) and "half" in form_of(kinds[k]) for s in [item_solid(p / f, size(k))] if s}
 
     def height(inst):
         return max([size(inst)[-1]] + [spots[k]["at_mm"][2] / 1000 + height(i) for i, k in at.items() if spots[k]["on"] == inst])
@@ -4083,6 +4142,8 @@ def run(p: Path, a=None) -> int:
             s, R = size(i), item_pose(i)[:3, :3]
             return s[0] if len(s) == 2 else float(sum(abs(R[:, k] @ c) * s[k] for k in range(3)))
         fast = riders(inst, locked=True)
+        if move.get("grip_at"):  # what stands on the item stands beside that part
+            return ARM.pads_on(model, move, [move["grip_at"]["wide"], size(inst)[-1]], [])
         return ARM.pads_on(model, move, [wide(inst), size(inst)[-1]],
                            [[i, wide(i), float((item_pose(i)[:3, 3] - P[:3, 3]) @ P[:3, 2]), size(i)[-1], i in fast] for i in riders(inst)])
 
@@ -4415,6 +4476,7 @@ def run(p: Path, a=None) -> int:
                 B = floor_of(mods[arm["on"]], q[arm["on"]]) @ np.asarray(arm["pose"], float) if arm.get("on") in mods else np.asarray(arm["pose"], float)
                 a_, b_ = item_pose(inst), seat_pose(dst)
                 move = {"item": inst, "shape": g["shape"], "size_m": g["size_m"], "grip": g["grip"], "grip_below_top": g["grip_below_top"],
+                        **({"grip_at": g["grip_at"]} if g.get("grip_at") else {}), **({"solid": solids[g["kind"]]} if g["kind"] in solids else {}),
                         "from": a_[:3, 3].tolist(), "to": b_[:3, 3].tolist(),
                         **({"at": {**g["at"], "over": stack_top(r["at"]["seat"])}} if g.get("at") else {})}
                 parts = [(f"{mid} {name}", f"{mid} {name}", M) for mid in mods for name, M in frames(mods[mid], q[mid]).items()]
@@ -4499,13 +4561,17 @@ def run(p: Path, a=None) -> int:
                     lost(f"{who} has no model with joints: nothing in the assets carries this out", "no_model")
                     jump()
             else:
-                mine, here = plays.get(who) or [], place_now(who, r["n"])
+                mine, here, first = plays.get(who) or [], place_now(who, r["n"]), []
                 turning = geared(mine, joints.get(who) or {}, traces.get(who) or {})
                 if here:
                     mine, words = for_place(op, mine, stands[who][here[1]], stands[who][here[0]], {
                         j["name"]: (j.get("type"), np.asarray(j["axis"], float) / np.linalg.norm(j["axis"])) for j in mods[who]["joints"].values() if j.get("axis")})
+                    if kind != "act" and here[0] == src:
+                        first = to_seat(op, mine, q[who], src, [k_ for k_ in stands[who] if first_place(k_, (ways_of.get(op) or {}).get("from")) == here[1]], stands[who])
+                        words = ", ".join([*([words] if words else []), *(f"{m['joint']} to {m['to']:g}" for m in first)])
                     row.update({"for_seat": f"{words} at seat {here[0]}"} if words else {})
                 seq = sequence(op, mine, joints.get(who) or {}, traces.get(who) or {}, stated, turning)
+                seq = [*first, *seq] if seq else seq
                 stop = next((x for x in (mobiles.get(who) or {}).get("stops") or [] if x["name"] == r.get("stop")), None)
                 ways = drive_ways(mobiles[who]["at"], stop, q[who], joints[who], mobiles[who]["stops"]) if stop and not seq else []
                 seq = seq or (ways[-1][1] if ways else [])
@@ -4972,7 +5038,8 @@ def run(p: Path, a=None) -> int:
         RI.write_json(out / "workflow.json", flow_doc)
         done = sum(s["state"] == "shown" for s in steps)
     left = [f"row {s['n']} ({s['operation']}): the orbit of {m.get('body')} (the model has no joint for it)" for s in steps for m in s["moves"] if m.get("orbit")] \
-        + [f"row {s['n']} ({s['operation']}): nothing in the assets carries it out" for s in steps if s["state"] == "missing"]
+        + [f"row {s['n']} ({s['operation']}): nothing in the assets carries it out" for s in steps if s["state"] == "missing"] \
+        + [f"row {n} ({g['item']}): the grip on a part of the item (the simulator gives the item one simple shape)" for n, g in geo.items() if g.get("grip_at")]
     whole = [{"module": r["id"], "body": b} for r in rows if r["id"] in mods and r["id"] in arms and r.get("package")
              for b, f in drawn_tool_parts(p / r["package"], d, r["id"]).items() if all(f)]  # drawn on their module, carried by the tool
     more = {"waves": [{"module": m["module"], "joint": m["joint"], **m["wave"], "start_s": round(s["start_s"] + m["start_s"], 3), "seconds": m["seconds"],

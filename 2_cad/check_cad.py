@@ -1127,11 +1127,12 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                     if v > OVERLAP_MM3:
                         out["seats_snug"].append({"seat": q["id"], "part": name, "fit_mm": fit, "volume_mm3": round(v, 1)})
             if q.get("hand") and told_ is not None:  # the gripper comes straight down round the item: the closing direction that meets least
-                top, ways = q["at_mm"][2] + q["size_mm"][-1], []
+                top, ways, off = q["at_mm"][2] + q["size_mm"][-1], [], q["hand"].get("at_mm") or (0.0, 0.0)
                 for axis in q["hand"]["closing"]:
                     met = {}
                     for along, across, low, high in (q["hand"]["fingers"], q["hand"]["body"]):
-                        zone, zb = upright("box", [along, across, high - low] if axis == "x" else [across, along, high - low], [*q["at_mm"][:2], top + low])
+                        zone, zb = upright("box", [along, across, high - low] if axis == "x" else [across, along, high - low],
+                                           [q["at_mm"][0] + off[0], q["at_mm"][1] + off[1], top + low])
                         for name, solid, b, _, _ in solids:
                             if name in moving or box_gap(zb, b) > -1e-6:
                                 continue

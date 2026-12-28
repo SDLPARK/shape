@@ -459,6 +459,40 @@ RI.write_json(W / "trace.json", t9)
 RI.write_json(W / "contract.json", c9n)
 check("fix: a motion that got another name in the same change is the one it was: the model takes over its new range and targets",
       blind is None and rows9n["limits"]["answer"] == [0.0, 0.12] and [x["to"] for x in rows9n["motions"]["answer"]] == [0.095, 0.0, 0.07], (blind, rows9n))
+def follows9(was, now_, model, limit=0.14):
+    """The steps of a model after its record changed its steps from `was` to `now_`: [(motion, to, operation)]."""
+    n = lambda rows: {"parts": [], "explain": {"motions": [{"name": m, "range": [0, 1], "unit": "m", "cad": {"range": [0, 1000]}} for m in ("lift", "slide")], "steps": [  # noqa: E731
+        {"n": i, "motion": m, "to": to, "to_cad": 1000 * to, "operation": op, "seconds": 0.5, **({"beside": b[0]} if b else {})} for i, (m, to, op, *b) in enumerate(rows, 1)]}}
+    there, c = RI.read_json(W / "trace.json"), RI.read_json(W / "contract.json")
+    joint = {k: v for k, v in c["joints"][0].items() if k != "evidence"}
+    RI.write_json(W / "trace.json", n(now_))
+    RI.write_json(md / "logs" / "reopen_f6.json", {"round": "f6", "record": AF.viewed(n(was))})
+    RI.write_json(W / "contract.json", {**c, "joints": [{**joint, "name": m, "limits": {"lower": 0.0, "upper": limit}} for m in ("lift", "slide")], "motions": {"steps": model}})
+    t = AF.record_table(md, "tester", lambda x: None)
+    left = RI.read_json(t).get("left") if t else RI.read_json(md / "logs" / "reopen_f6.json")["taken_over"]["left"]
+    (md / "logs" / "reopen_f6.json").unlink()
+    RI.write_json(W / "trace.json", there)
+    RI.write_json(W / "contract.json", c)
+    got = next((r["answer"] for r in RI.read_json(t)["answers"] if r["rule"] == "motions"), None) if t else None
+    return got and [(s["joint"], s["to"], s["operation"], s.get("after"), s.get("start_s"), s.get("speed")) for s in got], left
+
+
+one9 = [("lift", 0.037, "O11"), ("lift", 0.0, "O11"), ("slide", 0.135, "O11"), ("lift", 0.0375, "O11"), ("slide", 0.0, "O12")]
+two9 = [("slide", 0.045, "O11"), *one9[:3], ("lift", 0.0285, "O11"), *one9[3:]]
+model9 = [{"joint": m, "to": to, "operation": op, **({"after": k - 1} if k else {"start_s": 0.0})} for k, (m, to, op) in enumerate(one9)]
+more9 = follows9(one9, two9, model9)
+again9 = [{"joint": a, "to": b, "operation": c, **({"after": d} if d is not None else {"start_s": e})} for a, b, c, d, e, _ in more9[0] or []]
+less9, beside9, far9 = follows9(two9, one9, again9), follows9(one9, [*one9[:3], ("slide", 0.12, "O11", 3), *one9[3:]], model9), follows9(one9, two9, model9, 0.04)
+check("fix: a step the record has more or fewer than before is put into the model or taken out of it at its place in the order, and the steps beside it keep their "
+      "targets; one that starts with another starts with it in the model too; one the model has not the range for is named",
+      more9 == ([("slide", 0.045, "O11", None, 0.0, 0.09), ("lift", 0.037, "O11", 0, None, None), ("lift", 0.0, "O11", 1, None, None), ("slide", 0.135, "O11", 2, None, None),
+                 ("lift", 0.0285, "O11", 3, None, 0.057), ("lift", 0.0375, "O11", 4, None, None), ("slide", 0.0, "O12", 5, None, None)], [])
+      and [x[:5] for x in less9[0]] == [(s["joint"], s["to"], s["operation"], s.get("after"), s.get("start_s")) for s in model9]
+      and [x[:4] for x in beside9[0][2:5]] == [("slide", 0.135, "O11", 1), ("slide", 0.12, "O11", 1), ("lift", 0.0375, "O11", 2)]
+      and [x[1] for x in far9[0]] == [0.037, 0.0, 0.135, 0.0285, 0.0375, 0.0] and len(far9[1]) == 1 and "steps of slide in O11: the record has a new one to 0.045" in far9[1][0],
+      (more9, less9, beside9, far9))
+
+
 def drive9(newton, held, n):
     """What the model takes over when the record changes the drive of the lift from 20 N to `newton` and the model holds `held`."""
     was, now_ = copy.deepcopy(t9), copy.deepcopy(t9)

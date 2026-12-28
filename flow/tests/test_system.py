@@ -49,13 +49,13 @@ check("stage 2: what the concept says in the coordinates of the space is taken t
       none == ((0.0, 0.0), [300, 400, 250, 1000, 625], "") and AF.envelope_drawn(md) == [300, 400, 250, 1000, 665]
       and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141] and "stood at x 1000 mm, y 665 mm and stands now at x 1000 mm, y 625 mm. " in AF.moved_words(md),
       (none, AF.seats_drawn(md), AF.moved_words(md)))
-flat = {"schema": "x", "envelope_mm": [400, 300, 250, 2000, 1000], "yaw_deg": 90, "seats": [{"id": "S1", "item": "I01", "size_mm": [10, 20, 5], "at_mm": [2100, 1000, 141]}]}
+flat = {"schema": "x", "envelope_mm": [400, 300, 250, 2000, 1000], "yaw_deg": 90, "seats": [{"id": "S1", "item": "I01", "size_mm": [10, 20, 5], "at_mm": [2100, 1000, 141], "hand": {"closing": ["x"], "at_mm": [-42, 0]}}]}
 RI.write_json(md.parent / "module.json", flat)
 turned = AF.seats_drawn(md)[0], AF.envelope_drawn(md), AF.moved_words(md)
 back = np_.asarray(SY.moved({"x": 2.0, "y": 1.0, "yaw_deg": 90}, was, box, size)) @ [*(v / 1000 for v in turned[0]["at_mm"]), 1.0]
 check("stage 2: a module that was turned: its seats and its envelope are turned back into the frame of its CAD, the way the system stage turns the CAD, "
       "and the agent is told",
-      turned[0]["at_mm"] == [1000.0, 565.0, 141] and turned[0]["size_mm"] == [20, 10, 5] and turned[1] == [300, 400, 250, 1000.0, 665.0]
+      turned[0]["at_mm"] == [1000.0, 565.0, 141] and turned[0]["size_mm"] == [20, 10, 5] and turned[0]["hand"] == {"closing": ["y"], "at_mm": [0.0, 42.0]} and turned[1] == [300, 400, 250, 1000.0, 665.0]
       and "turned 90 deg" in turned[2] and [round(v, 6) for v in back[:3]] == [2.1, 1.0, 0.141], (turned, back))
 near_ = TMP / "near"
 def beside_(mid, module, parts, place=None, **more):

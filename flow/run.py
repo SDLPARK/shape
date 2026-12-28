@@ -370,12 +370,14 @@ def given_lists(md: Path, new: bool = False) -> str:
     return "; ".join(said)
 
 
-def cut_given(md: Path, dirs: dict) -> None:
-    """Cuts the shapes of the components that are parts of a file the person gave out of it, for the CAD of their module."""
+def cut_given(md: Path, dirs: dict, drawn: dict | None = None) -> None:
+    """Cuts the shapes of the components that are parts of a file the person gave out of it, for the CAD of their module, and lays the drawings of
+    its items beside them (`drawn`: {folder of the module: {item: name of its file}})."""
     todo = {}
     for mdir, m in dirs.items():
         want = {c["id"]: {"file": c["given"]["file"], "parts": c["given"]["parts"], "sha256": RI.sha256(md / "input" / "files" / c["given"]["file"])}
                 for c in m.get("components") or [] if c.get("given") and c.get("id")}
+        want |= {i: {"file": f, "sha256": RI.sha256(md / "input" / "files" / f)} for i, f in ((drawn or {}).get(mdir) or {}).items() if (md / "input" / "files" / f).is_file()}
         home, note = mdir / AF.GIVEN, mdir / AF.GIVEN / "cut.json"
         have = RI.read_json(note) if note.is_file() else {}
         for i in set(have) - set(want):
@@ -383,8 +385,11 @@ def cut_given(md: Path, dirs: dict) -> None:
         for i, w in want.items():
             if have.get(i) != w:
                 (home / f"{i}.step").unlink(missing_ok=True)
-            if not (home / f"{i}.step").is_file():
+            if not (home / f"{i}.step").is_file() and "parts" in w:
                 todo.setdefault(w["file"], []).append((home / f"{i}.step", w["parts"]))
+            elif not (home / f"{i}.step").is_file():
+                home.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(md / "input" / "files" / w["file"], home / f"{i}.step")
         if want or have:
             home.mkdir(parents=True, exist_ok=True)
             RI.write_json(note, want)
@@ -800,7 +805,8 @@ def seats_of(d: dict, mid: str) -> list[dict]:
     C = concept_tool()
     items = {x["id"]: x for x in d.get("items") or []}
     tall, gap = (d.get("process") or {}).get("seats") or {}, (d.get("clearances") or {}).get("passing_mm")
-    hands = {k: {"closing": r["closing"] or ["x", "y"], "fingers": r["fingers"], "body": r["body"]} for k, r in (d.get("rooms") or {}).items() if "closing" in r}
+    hands = {k: {"closing": r["closing"] or ["x", "y"], "fingers": r["fingers"], "body": r["body"], **({"at_mm": r["at_mm"]} if r.get("at_mm") else {})}
+             for k, r in (d.get("rooms") or {}).items() if "closing" in r}
     return [{"id": k, "item": s["item"], "shape": items[s["item"]]["shape"], "size_mm": items[s["item"]]["size_mm"],
              **({"round": items[s["item"]]["round"]} if items[s["item"]].get("round") else {}),
              "at_mm": [round(1000 * s[a], 2) for a in "xyz"],
@@ -950,7 +956,9 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
             changed.append(mdir / model)
-    cut_given(md, {p / "modules" / name: m for name, m in need.items()})
+    files = {x["id"]: f for x in d.get("items") or [] if (f := C.item_drawing(x))}
+    cut_given(md, {p / "modules" / name: m for name, m in need.items()},
+              {p / "modules" / name: {i: files[i] for i in C.items_at(d, m["id"]) if i in files} for name, m in need.items()})
     checked_again(changed)
     reference(p)
     if (p / "system").exists():

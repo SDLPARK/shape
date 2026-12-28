@@ -294,7 +294,8 @@ def taken(parts, file="cell.step"):
 dg, no_g = taken([2, 3]), [taken([7]), taken([1], "other.step")]
 mod_g = TMP / "modules" / "M02_shaker"
 with contextlib.redirect_stdout(io.StringIO()) as out_g:
-    FLOW.cut_given(home, {mod_g: dg["modules"][1]})
+    FLOW.cut_given(home, {mod_g: dg["modules"][1]}, {mod_g: {"I01": "cell.step", "I02": "gone.step"}})
+    item_g = (mod_g / "given" / "I01.step").read_bytes() == (home / "input" / "files" / "cell.step").read_bytes() and not (mod_g / "given" / "I02.step").exists()
     at_g = (mod_g / "given" / "C04.step").stat().st_mtime_ns
     FLOW.cut_given(home, {mod_g: dg["modules"][1]})
 again_g = (mod_g / "given" / "C04.step").stat().st_mtime_ns
@@ -305,7 +306,8 @@ handed_g = (mod_g / "gpt" / "input" / "given" / "C04.step").is_file()
 FLOW.cut_given(home, {mod_g: BASE["modules"][1]})
 FLOW.AF.supplied(mod_g / "gpt")
 check("a STEP file of the person's: its parts are listed for stage 1; a component names those it is; they are cut out once, lie in the input of its CAD "
-      "session and go when the concept no longer takes them; a number or a file that is not there fails the check",
+      "session and go when the concept no longer takes them; a number or a file that is not there fails the check; the drawing of an item lies there whole",
+      item_g and not (mod_g / "given" / "I01.step").exists() and
       "cell.step has 3 parts, listed in `reference/given/cell.step.tsv`" in said_g and twice_g == ""
       and dg["modules"][1]["components"][3]["given"]["box_mm"] == [40, 10, 10, 65, 30, 50] and dg["checks"][0]["status"] == "pass"
       and "load `input/given/C04.step`, do not draw it (2 parts of cell.step, where they stand in the frame of that file: x 40 to 65, y 10 to 30, z 10 to 50 mm)"
@@ -439,6 +441,8 @@ check("stage 2 check: a seat a motion brings its carrier to is looked at with th
       [(p["seats_unsupported"], p["seats_blocked"]) for p in (p1, p2, p3)])
 HAND = {"fingers": [99, 29, -33, 3], "body": [149, 78, 3, 143]}
 h1, h2 = (fitted([SEATS[0], {**SEATS[1], "hand": {"closing": k, **HAND}}]) for k in (["x"], ["x", "y"]))
+h3 = fitted([SEATS[0], {**SEATS[1], "hand": {"closing": ["x"], "at_mm": [0, 200], **HAND}}])
+check("stage 2 check: the room of the fingers lies round the point the item is held at", h3["seats_no_hand"] == [], h3["seats_no_hand"])
 check("stage 2 check: a part that stays in the room of the gripper's fingers at a seat is listed with how far it stands in it; where the gripper "
       "may close along either axis one free way is enough, and a seat no gripper serves is not looked at",
       h1["seats_no_hand"] == [{"seat": "S02", "part": "post", "closing": "x", "too_high_mm": 13.0}] and h2["seats_no_hand"] == [] and o1["seats_no_hand"] == []
@@ -885,6 +889,20 @@ check("a gripper of the person's own given as a STEP goes the way of a given CAD
       and gj["module_id"] == "M04" and len(gj["step_sha256"]) == 64 and not (gs / "modules" / "M05_x").exists(), gj)
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+GRIP = {"at_mm": [-20, 0], "wide_mm": 15, "along": "y"}
+handle = mobile(lambda d: d["items"][0].update(shape="box", size_mm=[60, 40, 30], grip_at=GRIP, file="input/files/jar.step"))
+no_grip = [CT.format_errors({**json.loads(json.dumps(MOBILE)), "items": [{**MOBILE["items"][0], "grip_at": g}]}) for g in (
+    {"at_mm": [-20], "wide_mm": 15, "along": "y"}, {"at_mm": [-20, 0], "wide_mm": 0, "along": "y"}, {"at_mm": [-20, 0], "wide_mm": 15, "along": "z"}, GRIP)]
+told_h = [CT.description(handle, m) for m in handle["modules"]]
+drawn_h = [CT.items_at(handle, m["id"]) for m in handle["modules"]]
+check("an item says which part of it a gripper holds (`grip_at`): the arm is told where and how wide, the room kept for its fingers lies round that point and is "
+      "as wide as that part needs, and the CAD of its module is told both and where the drawing of the item lies",
+      CT.walk(handle)["geo"][0]["grip_at"] == {"at": [-0.02, 0.0], "wide": 0.015, "along": "y"} and [any("grip_at" in e for e in x) for x in no_grip] == [True, True, True, False]
+      and CT.grip_width(handle["items"][0]) == 15 and CT.grip_width(MOBILE["items"][0]) == min(MOBILE["items"][0]["size_mm"][:-1])
+      and all(("held by a part 15 mm wide along y, its middle -20, 0 mm from the middle of the item, drawing `input/given/I01.step`" in t) == ("I01" in i) for t, i in zip(told_h, drawn_h))
+      and any("I01" in i for i in drawn_h) and [CT.item_drawing({"file": f}) for f in ("input\\files\\a.STEP", "b.png", None)] == ["a.STEP", None, None], (no_grip, drawn_h))
+
+
 def grasps(size, below, rider=None):
     """Where the fingers take an item of this height, in mm above its foot: alone, or with something standing on it."""
     def change(d):

@@ -1345,11 +1345,52 @@ def carry_over(md: Path, log) -> bool | None:
     return False
 
 
+def paired(was: list, now: list) -> list[tuple]:
+    """The steps [(target, motion, operation)] of a record before and after a change, side by side as (place before, place now); None where a step was
+    added or taken out. Counting them would set each step after an added one beside its neighbour."""
+    out, same = [], lambda a, b: difflib.SequenceMatcher(None, a, b, False).get_opcodes()
+    for tag, a, b, c, d in same(was, now):
+        for tag2, i, j, k, m in [("equal", 0, b - a, 0, d - c)] if tag == "equal" else same([x[1:] for x in was[a:b]], [x[1:] for x in now[c:d]]):
+            out += zip(range(a + i, a + j), range(c + k, c + m), strict=True) if tag2 == "equal" else [
+                *((x, None) for x in range(a + i, a + j)), *((None, x) for x in range(c + k, c + m))]
+    return out
+
+
+def put_in(steps: list, new: dict, last: dict | None, beside: dict | None) -> dict:
+    """Puts a step into the steps of a model: with `beside`, else after `last`, else before all others of its operation. What started then starts after it."""
+    mate = beside or last
+    n, s = next((n, s) for n, s in enumerate(steps) if (s is mate if mate else s.get("operation") == new["operation"]))
+    when = {"after": n} if mate and not beside else {x: s[x] for x in ("after", "start_s") if x in s}
+    then = [] if beside else [s for s in steps if (s.get("after"), s.get("start_s")) == (when.get("after"), when.get("start_s"))
+                              and (mate or s.get("operation") == new["operation"])]
+    k = n + (mate is not None)
+    for s in steps:
+        if s.get("after") is not None and s["after"] >= k:
+            s["after"] += 1
+    for s in then:
+        s.pop("start_s", None)
+        s["after"] = k
+    steps.insert(k, {**new, **when})
+    return steps[k]
+
+
+def take_out(steps: list, gone: dict) -> None:
+    k = next(n for n, s in enumerate(steps) if s is gone)
+    steps.pop(k)
+    for s in steps:
+        if s.get("after") == k:
+            s.pop("after")
+            s.update({x: gone[x] for x in ("after", "start_s") if x in gone})
+        elif s.get("after") is not None and s["after"] > k:
+            s["after"] -= 1
+
+
 def record_table(md: Path, by: str, log) -> Path | None:
     notes = sorted((md / "logs").glob("reopen_f*.json"), key=lambda f: int(f.stem.split("_f")[1]))
     try:
         note = RI.read_json(notes[-1]) if notes else {}
-        doc, now = RI.read_json(md / "work" / "contract.json"), viewed(RI.read_json(md / "work" / "trace.json"))
+        doc, t = RI.read_json(md / "work" / "contract.json"), RI.read_json(md / "work" / "trace.json")
+        now = viewed(t)
     except (OSError, ValueError):
         return None
     before = note.get("record")
@@ -1387,11 +1428,12 @@ def record_table(md: Path, by: str, log) -> Path | None:
             took.append(f"drive of {j}: {old:g} to {new:g}")
         else:
             left.append(f"drive of {j}: the record now says {new:g}, the model holds {has}")
-    change = {}
-    for n, (to, _, motion, op) in now["steps"].items():
-        old = (before.get("steps") or {}).get(n)
-        if old and old[2] == motion and old[3] == op and isinstance(to, (int, float)) and isinstance(old[0], (int, float)):
-            change.setdefault((motion, op), {}).setdefault(old[0], set()).add(to)
+    (_, was), (told, said) = (([n for n, _ in x], [v for _, v in x]) for x in (
+        [(n, (v[0], v[2], v[3])) for n, v in (r.get("steps") or {}).items() if v[2] and v[3] and isinstance(v[0], (int, float))] for r in (before, now)))
+    both, change = paired(was, said), {}
+    for i, k in both:
+        if i is not None and k is not None:
+            change.setdefault(was[i][1:], {}).setdefault(was[i][0], set()).add(said[k][0])
     steps = [dict(s) for s in (doc.get("motions") or {}).get("steps") or [] if isinstance(s, dict)]
     moved = 0
     for (motion, op), pairs in change.items():
@@ -1417,8 +1459,36 @@ def record_table(md: Path, by: str, log) -> Path | None:
                 s["to"] = v
             moved += len(mine)
             took.append(f"{len(mine)} steps of {j} in {op}: {old} to {v}")
+    explained, at, found, last = {str(s.get("n")): s for s in t["explain"]["steps"] if isinstance(s, dict)} if both else {}, {}, {}, {}
+    for i, k in both:  # the steps the record has more or fewer than before
+        to, motion, op = was[i] if k is None else said[k]
+        j = motion if motion in joints else by_ref.get(motion)
+        mine = [s for s in steps if s.get("operation") == op and s.get("joint") == j and near(s.get("to"), to)]
+        want = sum(x[1:] == (motion, op) and near(x[0], to) for x in said)
+        come = next((n for n, s in enumerate(steps) if s is last.get(op)), -1)
+        here = next((s for s in steps[come + 1:] if any(s is x for x in mine)), None)
+        if k is None:
+            if here and len(mine) > want and motion in now["motions"]:
+                take_out(steps, here)
+                moved += 1
+                took.append(f"a step of {j} in {op} to {to:g}, taken out")
+            continue
+        s, far = explained[told[k]], abs(to - at.get(motion, 0.0))
+        if i is None and far and len(mine) < want:
+            lim = (joints.get(j) or {}).get("limits") or {}
+            lo, hi = held.get(j) or [lim.get("lower"), lim.get("upper")]
+            if j is None or not any(x.get("operation") == op for x in steps) or None not in (lo, hi) and not lo - 1e-9 <= to <= hi + 1e-9:
+                left.append(f"steps of {motion} in {op}: the record has a new one to {to:g}, for which the model has no joint, no such operation or not the range")
+                continue
+            here = put_in(steps, {"joint": j, "to": to, "operation": op, **({"speed": round(far / s["seconds"], 7)} if s.get("seconds") else {})},
+                          last.get(op), found.get(s.get("beside")))
+            moved += 1
+            took.append(f"a new step of {j} in {op}, to {to:g}")
+        at[motion] = to
+        if here:
+            last[op] = found[s.get("n")] = here
     if moved:
-        rows.append({"rule": "motions", "answer": steps, "text": f"the record of the CAD changed these targets in {note.get('round')}"})
+        rows.append({"rule": "motions", "answer": steps, "text": f"the record of the CAD changed these steps in {note.get('round')}"})
     for line in left:
         log(f"Note: not taken over from the CAD record ({line}). Change it with sim --set if the model should follow.")
     if not rows:
@@ -1624,10 +1694,10 @@ def seats_drawn(md: Path) -> list:
             s["size_mm"] = [s["size_mm"][1], s["size_mm"][0], s["size_mm"][2]]
         if d and d[2] % 180 == 90 and s.get("hand"):
             s["hand"] = {**s["hand"], "closing": [{"x": "y", "y": "x"}[k] for k in s["hand"]["closing"]]}
-        if d and d[2] and s.get("riders"):  # where they stand on the item, along the axes of the space
+        if d and d[2]:  # what is given from the middle of the item, along the axes of the space: where others stand on it, where a gripper holds it
             c, n = math.cos(math.radians(d[2])), math.sin(math.radians(d[2]))
-            s["riders"] = [{**r, "at_mm": [round(c * r["at_mm"][0] + n * r["at_mm"][1], 3), round(c * r["at_mm"][1] - n * r["at_mm"][0], 3), *r["at_mm"][2:]]}
-                           for r in s["riders"]]
+            back = lambda r: {**r, "at_mm": [round(c * r["at_mm"][0] + n * r["at_mm"][1], 3), round(c * r["at_mm"][1] - n * r["at_mm"][0], 3), *r["at_mm"][2:]]}  # noqa: E731
+            s.update({"riders": [back(r) for r in s["riders"]]} if s.get("riders") else {}, **({"hand": back(s["hand"])} if (s.get("hand") or {}).get("at_mm") else {}))
         out.append(s)
     return out
 

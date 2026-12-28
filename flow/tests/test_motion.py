@@ -1,11 +1,14 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.setdefault("SHAPE_KEPT", "off")
+import base64
 import importlib.util
 import json
 import math
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
+import trimesh
 
 TOOL = Path(__file__).resolve().parents[1]
 ROOT = TOOL.parent
@@ -77,7 +80,7 @@ def pad_in_item(T, G, pad):
 off = {}
 for side in (False, True):
     for turn in (0, 30, 135, 270):
-        G = ARM._hand(turn, 0.045, side, arm["pad"])
+        G = ARM._hand(turn, [0, 0, 0.045], side, arm["pad"])
         T = ARM._down(np.eye(4), [0.3, -0.1, 0.2], turn, side, arm["pad"])
         lean = ARM._lean(np.eye(4), G, [0.4, 0.0, 0.3], 0.06, math.radians(turn), math.radians(120))
         off[(side, turn)] = [pad_in_item(X, G, arm["pad"]) for X in (T, lean)]
@@ -128,6 +131,43 @@ check("plan: a move from above and one from the side grip the item with the pad 
       and abs(side_["pad"][2]) < 5e-4 and abs(top["pad"][2]) < 5e-4 and np.hypot(*old["pad"][:2]) < 5e-4
       and abs(np.hypot(*(np.linalg.inv(np.array(SY.spot(*VESSEL["from"]), float)) @ at_time(bare, old["got"], old["hold"]["t0"])["tcp"] @ [0, 0, -0.015, 1])[:2]) - 0.015) < 5e-4,
       {k: v.get("pad") for k, v in (("top", top), ("side", side_), ("old", old))})
+
+# A dish with a tray (66 x 46 x 12 mm, its rim wider than its walls) and a handle at one end (20 x 20 x 22 mm), held at the handle and pushed into two slots.
+DISH = {"item": "I05.1", "shape": "box", "size_m": [0.086, 0.046, 0.022], "from": [0.45, -0.15, 0.10], "to": [0.50, 0.10, 0.25], "grip_below_top": 0.011}
+HELD = {**DISH, "grip_at": {"at": [-0.042, 0.0], "wide": 0.02, "along": "y"}}
+at_end = {t["grip"]: ARM.plan(arm, np.eye(4), [t]) for t in ({**HELD, "grip": "top"}, {**HELD, "grip": "side"})}
+where = {k: at_time(arm, v, v["holds"][0]["t0"])["tcp"] for k, v in at_end.items()}
+check("plan: an item that names the part it is held by (`grip_at`) is taken there and not at its middle, the fingers closing on the width of that part in the "
+      "direction it gives; from the side the tool comes from that end, not over the rest of the item",
+      not any(v["problems"] for v in at_end.values()) and np.abs(where["top"][:2, 3] - [0.408, -0.15]).max() < 5e-4 and abs(where["top"][0, 1]) < 1e-6
+      and abs((where["side"] @ [0, 0, -arm["pad"], 1])[0] - 0.408) < 5e-4 and at_end["side"]["moves"][0]["turn_deg"] == 0
+      and all(min(abs(np.array(v["frames"])[:, 7] - ARM.grip_value(arm, 0.02))) < 1e-6 for v in at_end.values())
+      and np.abs(at_time(arm, ARM.plan(arm, np.eye(4), [DISH]), ARM.plan(arm, np.eye(4), [DISH])["holds"][0]["t0"])["tcp"][:2, 3] - DISH["from"][:2]).max() < 5e-4,
+      {k: (v["problems"], v["moves"], where[k].round(4).tolist()) for k, v in at_end.items()})
+mesh = trimesh.util.concatenate([trimesh.creation.box(bounds=b) for b in (
+    ([-0.043, -0.010, 0], [-0.023, 0.010, 0.022]), ([-0.024, -0.019, 0], [0.043, 0.019, 0.010]), ([-0.024, -0.023, 0.0099], [0.043, 0.023, 0.012]))])
+drawing = Path(tempfile.mkdtemp(prefix="cadtwin_motion_")) / "I05_review_data.js"
+drawing.write_text("window.CADTWIN_REVIEW = " + json.dumps({"bodies": [{"visual": {
+    "p": base64.b64encode(mesh.vertices.astype("<f4").tobytes()).decode(), "i": base64.b64encode(mesh.faces.astype("<u4").tobytes()).decode(), "it": "u32"}}]}) + ";\n", encoding="utf-8")
+dish = SY.item_solid(drawing, DISH["size_m"])
+rails = trimesh.util.concatenate([trimesh.creation.box(bounds=[[-0.024, y - w, a], [0.045, y + w, b]]) for s in (-1, 1) for y, w, a, b in (
+    (s * 0.0225, 0.0025, 0.0, 0.0093), (s * 0.0225, 0.0025, 0.0127, 0.018), (s * 0.026, 0.001, 0.0, 0.018))])
+SLOTS = [("the slots", trimesh.sample.sample_surface(rails, 6000, seed=0)[0] + DISH["to"])]
+into = {k: ARM.plan(arm, np.eye(4), [{**x, "grip": "top"}], hits=REACH.tester(SLOTS, BOXES))["moves"][0] for k, x in (
+    ("box", HELD), ("drawn", {**HELD, "solid": dish}))}
+rider = {**DISH, "size_m": [0.086, 0.046, 0.05], "solid": dish}
+stands = REACH.tester([("post", np.array([[0.03, 0.02, 0.005], [0.03, 0.021, 0.005], [-0.035, 0.015, 0.015]]))], {}), REACH.tester([("post", np.array([[-0.035, 0.015, 0.03]]))], {})
+check("plan: an item with a drawing meets what its drawing meets and not what its outer box would: held at its handle, a dish goes level into two slots that are "
+      "open at that end, and does not come through them from above; what stands on the item is a box as before; a drawing of another size is not used",
+      into["box"].get("meets") == "the slots" and "meets" not in into["drawn"] and "in from the side (180 deg from x, 0 mm" in json.dumps(into["drawn"])
+      and stands[0]({}, np.eye(4), {**DISH, "solid": dish}) is None and stands[0]({}, np.eye(4), DISH) == "post" and stands[1]({}, np.eye(4), rider) == "post"
+      and SY.item_solid(drawing, [0.086, 0.046, 0.03]) is None, into)
+checks = []
+for at, wide in ((-42, 20), (-20, 20), (-42, 30)):
+    SY.grip_checks(drawing.parent, [{"by": "M05", "kind": "I05", "grip": "top", "grip_at": True}], {"M05": {"robot": ROBOT}},
+                   {"I05": {"name": "dish", "shape": "box", "size_mm": [86, 46, 22], "grip_at": {"at_mm": [at, 0], "wide_mm": wide, "along": "y"}}}, {"I05": drawing.name}, C, checks)
+check("system: the part an item says it is held by is looked at in its drawing: a point where the fingers would meet the rest of the item, or a wrong width, fails",
+      [c["status"] for c in checks] == ["pass", "fail", "fail"], checks)
 
 POUR = {**VESSEL, "grip": "side", "to": VESSEL["from"], "at": {"over": [0.30, -0.15, 0.08], "above": 0.01, "tilt_deg": 120, "hold_s": 2}}
 pour = carried(arm, POUR)

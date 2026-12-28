@@ -93,7 +93,7 @@ that this was done before any module existed.
               "safety": ["..."], "sources": ["..."], "assumptions": ["..."], "open": ["..."]}],
  "items": [{"id": "I01", "name": "plate", "title": "96-well plate", "shape": "cylinder" | "box", "size_mm": [128, 86, 14],
             "mass_g": 40, "file": "input/files/plate.step", "quote": "<the words of the request that give its size>" | null, "basis": "...",
-            "grip_below_top_mm": 8,
+            "grip_below_top_mm": 8, "grip_at": {"at_mm": [-42, 0], "wide_mm": 20, "along": "y"} | null,
             "seats": [{"id": "S15", "name": "lid on the plate", "item": "I02", "at_mm": [0, 0, 12], "filled": true}]}],
  "batch": {"item": "I01", "count": 6, "ends": [{"item": "I01", "seat": "S07"}, {"item": "I02", "seat": "S15"}]},
  "links": [{"id": "L01", "from": "M01", "to": "M02", "item": "...", "by": "M05" | "operator", "note": "..."}],
@@ -452,6 +452,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    is not locked, and a gripper must hold the item below it.
    `grip_below_top_mm` (optional): how far below the item's top a gripper holds it, when 15 mm does not suit (an
    item that is poured from is held near its middle, so that the gripper stays clear of its mouth).
+   `grip_at` (optional): the part of the item a gripper holds, when that is not its middle: a handle, a tab, a rim. Without it
+   every check and the replay hold the item at its middle. `at_mm` is the point between the fingers, [x, y] from the middle of the
+   item; `wide_mm` how wide the item is there; `along` "x" or "y", the direction the fingers close in. The fingers are as broad
+   across that direction as `reference/ROBOTS.md` gives them: put the point where they meet nothing of the item but this part,
+   over its end when it is shorter than they are broad. Take the numbers from the drawing of the item.
    `hollow` (a cylinder that is open at its top: a jar, a beaker, an uncapped vial): `{"wall_mm": 2, "floor_mm": 3}`, the
    thickness of its wall and of its floor. Without it the item is solid in every check and in the simulation, and a probe, a
    stirrer or a needle that goes into it stops on its mouth.

@@ -339,13 +339,25 @@ def item_box(x: dict) -> tuple[float, float, float]:
     return (s[0] / 1000, s[0] / 1000, s[1] / 1000) if x["shape"] == "cylinder" else (s[0] / 1000, s[1] / 1000, s[2] / 1000)
 
 
-def item_text(x: dict) -> str:
+def item_drawing(x: dict) -> str | None:
+    """The STEP file of an item, by its name in input/files/."""
+    f = str(x.get("file") or "").replace("\\", "/").removeprefix("input/files/")
+    return f if f.lower().endswith((".step", ".stp")) else None
+
+
+def items_at(d: dict, mid: str) -> list[str]:
+    """The items that stand in a module or are moved by it, to it or from it."""
+    return sorted({v["item"] for v in seats(d).values() if v["module"] == mid} | {
+        r["item"].split(".")[0] for r in (d.get("process") or {}).get("rows") or [] if r.get("item") and mid in (r["module"], r["by"], r["from_module"], r["to_module"])})
+
+
+def item_text(x: dict, drawing: str | None = None) -> str:
     s = x["size_mm"]
     return (f"{x.get('title') or x.get('name') or x['id']} ({x['id']}): "
             + (f"cylinder, diameter {s[0]:g} mm, height {s[1]:g} mm" if x["shape"] == "cylinder" else
                f"round about its lying {x['round']} axis, diameter {s[2]:g} mm, length {s['xy'.index(x['round'])]:g} mm" if x.get("round") else
                f"box {s[0]:g} x {s[1]:g} x {s[2]:g} mm")
-            + (f", {x['mass_g']:g} g" if num(x.get("mass_g")) else "") + (f", drawing {x['file']}" if x.get("file") else "")
+            + (f", {x['mass_g']:g} g" if num(x.get("mass_g")) else "") + grip_text(x) + (f", drawing {drawing or x['file']}" if x.get("file") else "")
             + (f", unavailable until {x['made_by']} makes it" if x.get("made_by") else ""))
 
 
@@ -438,7 +450,7 @@ def tool_room(tool: dict, x: dict) -> dict | None:
     r = (tool or {}).get("room_mm")
     if not r:
         return None
-    w, h, below = min(item_box(x)[:2]) * 1000, item_box(x)[2] * 1000, grip_below(tool, x)
+    w, h, below = grip_width(x), item_box(x)[2] * 1000, grip_below(tool, x)
     gap, grasp = w + r["approach_wider"], below if h > 2 * below else h / 2
     f, b = r["fingers"], r["body"]
     grasp += min(pad_centre(tool), max(0.0, h - grasp - f["below_grasp"]))  # the grasp line under the item's top
@@ -452,6 +464,17 @@ def grip_below(tool: dict | None, x: dict) -> float:
     return x.get("grip_below_top_mm") or ((tool or {}).get("room_mm") or {}).get("grasp_below_top") or 15
 
 
+def grip_width(x: dict) -> float:
+    """How wide an item is where a gripper closes on it, in mm: the part it names, else its narrower side."""
+    return (x.get("grip_at") or {}).get("wide_mm") or min(item_box(x)[:2]) * 1000
+
+
+def grip_text(x: dict) -> str:
+    g = x.get("grip_at")
+    return (f", held by a part {g['wide_mm']:g} mm wide along {g['along']}, its middle {g['at_mm'][0]:g}, {g['at_mm'][1]:g} mm from the middle of the item"
+            if g else "")
+
+
 def pad_centre(tool: dict | None) -> float:
     return float((((tool or {}).get("room_mm") or {}).get("pads") or {}).get("above_grasp") or 0) / 2
 
@@ -460,7 +483,7 @@ def side_room(tool: dict, x: dict) -> dict | None:
     r = (tool or {}).get("room_mm")
     if not r:
         return None
-    gap, c = min(item_box(x)[:2]) * 1000 + r["approach_wider"], pad_centre(tool)
+    gap, c = grip_width(x) + r["approach_wider"], pad_centre(tool)
     return {"wide": math.ceil(r["body"]["along"] + r["body"]["along_per_opening"] * gap), "back": math.ceil(r["body"]["above_grasp"] - c),
             "past": math.ceil(r["fingers"]["below_grasp"] + c), "low": math.ceil(r["body"]["across"] / 2), "below_top": grip_below(tool, x)}
 
@@ -613,6 +636,12 @@ def format_errors(d: dict) -> list[str]:
             x["quote"] = None
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
+        g = x.get("grip_at")
+        if g is not None and not (isinstance(g, dict) and isinstance(g.get("at_mm"), list) and len(g["at_mm"]) == 2 and all(num(v) for v in g["at_mm"])
+                                  and num(g.get("wide_mm")) and g["wide_mm"] > 0 and g.get("along") in ("x", "y")):
+            err.append(f"item {x.get('id')}: grip_at (the part of the item a gripper holds, when it is not its middle) needs at_mm [x, y] from the middle of "
+                       "the item, wide_mm (how wide the part is where the fingers close) and along \"x\" or \"y\" (the direction they close in)")
+            x["grip_at"] = None
         for t in x.get("seats") or []:
             if not (isinstance(t, dict) and isinstance(t.get("id"), str) and t.get("item") in items and t["item"] != x.get("id")
                     and isinstance(t.get("at_mm"), list) and len(t["at_mm"]) == 3 and all(num(v) for v in t["at_mm"])):
@@ -1127,7 +1156,7 @@ def size_checks(d: dict, folder) -> list[tuple[str, str]]:
     """Is every item of the size its drawing has and the request gives?"""
     out = []
     for x in d.get("items") or []:
-        name = str(x.get("file") or "").replace("\\", "/").removeprefix("input/files/")
+        name = item_drawing(x) or ""
         listed = Path(folder or ".") / "reference" / "given" / f"{name.replace('/', '_')}.tsv"
         if folder and name and listed.is_file():
             n = [row.split("\t")[0] for row in listed.read_text(encoding="utf-8").splitlines()[1:]]
@@ -1709,6 +1738,8 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                                 **({"base": base} if base else {}), **({"moved": away} if away else {}),
                                 "size_m": [*(v / 1000 for v in x["size_mm"][:-1]), high], "grip": o.get("grip") or "top",
                                 "grip_below_top": high - own + (below if own > 2 * below else own / 2),
+                                **({"grip_at": {"at": [v / 1000 for v in x["grip_at"]["at_mm"]], "wide": x["grip_at"]["wide_mm"] / 1000,
+                                                "along": x["grip_at"]["along"]}} if x.get("grip_at") else {}),
                                 "from_seat": src, "to_seat": dst, "from": list(p), "to": list(q),
                                 "at": {"over": [over[0], over[1], over[2] + (top(on(aim)) if on(aim) else 0)],
                                        "above": (o["at"].get("above_mm") or 0) / 1000, "tilt_deg": o["at"].get("tilt_deg") or 0,
@@ -2165,7 +2196,7 @@ def check(d: dict, known: dict | None = None, folder=None, layout: dict | None =
                 f"serves: {', '.join(f'{key} {v:.2f}' for key, v in sorted(dist.items()))} (m, straight line)"
                 + (f"; out of reach: {', '.join(out_of)}" if out_of else ""), None, m["id"], kind="geometry")
             reached.append(out[-1])
-            wide = {g["kind"]: min(item_box(items[g["kind"]])[:2]) * 1000 for g in mine}
+            wide = {g["kind"]: grip_width(items[g["kind"]]) for g in mine}
             tool = next((x for x in rb.get("tools") or [] if isinstance(x.get("opening_mm"), list)), None)
             off = next((float(c["tool_part"].get("pad_offset_mm") or 0) for c in reversed(m.get("components") or [])
                         if isinstance(c.get("tool_part"), dict) and c["tool_part"].get("pad_offset_mm") is not None), 0.0)
@@ -2187,10 +2218,11 @@ def check(d: dict, known: dict | None = None, folder=None, layout: dict | None =
                 if s["on"] is not None or "top" not in grips.get(s["seat"], ()):
                     continue
                 r, top, free = tool_room(tool, items[s["item"]]), s["z"] * 1000 + item_box(items[s["item"]])[2] * 1000, []
-                for axis in "xy":
-                    def hit(o, zone, axis=axis, s=s, top=top):
+                part = items[s["item"]].get("grip_at") or {"at_mm": [0, 0], "along": "xy"}
+                for axis in part["along"]:
+                    def hit(o, zone, axis=axis, s=s, top=top, off=part["at_mm"]):
                         w, dp, h = (v * 1000 for v in item_box(items[o["item"]]))
-                        dx, dy = abs(o["x"] - s["x"]) * 1000, abs(o["y"] - s["y"]) * 1000
+                        dx, dy = abs((o["x"] - s["x"]) * 1000 - off[0]), abs((o["y"] - s["y"]) * 1000 - off[1])
                         along, across = (dx, dy) if axis == "x" else (dy, dx)
                         mine, other = (w, dp) if axis == "x" else (dp, w)
                         return (along < (zone[0] + mine) / 2 - 0.5 and across < (zone[1] + other) / 2 - 0.5
@@ -2199,7 +2231,7 @@ def check(d: dict, known: dict | None = None, folder=None, layout: dict | None =
                     if not any(hit(o, zone) for k2, o in spots.items() if k2 != key and o["on"] is None and (seen is None or k2 in seen)
                                and math.dist((o["x"], o["y"]), (s["x"], s["y"])) > 0.001 for zone in (r["fingers"], r["body"])):
                         free.append(axis)
-                rooms[key] = {**r, "arm": m["id"], "closing": free}
+                rooms[key] = {**r, "arm": m["id"], "closing": free, **({"at_mm": part["at_mm"]} if any(part["at_mm"]) else {})}
             for key, s in spots.items() if tool and tool.get("room_mm") else []:  # held from the side: where the gripper's body lies
                 if s["on"] is None and "side" in grips.get(s["seat"], ()):
                     turns = sorted({(x["turn_deg"] + 180) % 360 for g in mine if g["grip"] == "side" and key in (g["from_seat"], g["to_seat"])
@@ -2642,7 +2674,7 @@ def description(d: dict, m: dict) -> str:
     rows = [r for r in (d.get("process") or {}).get("rows") or [] if mid in (r["module"], r["by"], r["from_module"], r["to_module"])]
     tall = {k: v for k, v in ((d.get("process") or {}).get("seats") or {}).items() if v.get("stack_mm")}
     gap, fit = (d.get("clearances") or {}).get("passing_mm"), placing(d)
-    here = sorted({v["item"] for v in mine.values()} | {r["item"].split(".")[0] for r in rows if r.get("item")})
+    here = items_at(d, mid)
     rooms = {k: r for k, r in (d.get("rooms") or {}).items() if k in mine}
     served, own_way = reaches(d, mid), {x["id"]: not x.get("asset") for x in d["modules"]}
     into = {k: x["id"] for x in d["modules"] if x["id"] != mid for k in reaches(d, x["id"]) if k in mine}
@@ -2658,7 +2690,8 @@ def description(d: dict, m: dict) -> str:
                 f"direction, from {t['past']:g} mm past the item's axis to {t['back']:g} mm on the body's side, from {t['low']:g} mm below the "
                 "grasp line upward, with nothing over it.")
     held = ["Items and their seats",
-            lines([item_text(items[i]) + "".join(f"; it carries seat {t['id']}" + (f" ({t['name']})" if t.get("name") else "") + f" for one {t['item']}, "
+            lines([item_text(items[i], item_drawing(items[i]) and f"`input/given/{i}.step` (what holds the item is shaped after it; the item is no part of the CAD)")
+                   + "".join(f"; it carries seat {t['id']}" + (f" ({t['name']})" if t.get("name") else "") + f" for one {t['item']}, "
                                                  f"whose bottom centre is {t['at_mm'][0]:g}, {t['at_mm'][1]:g}, {t['at_mm'][2]:g} mm from the centre of its own "
                                                  "bottom" + (", there when a batch starts" if t.get("filled") else "") for t in items[i].get("seats") or [])
                    for i in here]),
@@ -2683,7 +2716,8 @@ def description(d: dict, m: dict) -> str:
             *([lines([f"seat {k}: the arm of {r['arm']} ({r['tool']}) sets the item down and takes it straight from above, its fingers "
                       f"closing along {' or '.join(r['closing']) or 'x or y'} of the space" + (" (either way: the CAD keeps one free and says which)"
                                                                                                 if len(r["closing"]) != 1 else "")
-                      + f". Keep free, centred on the item's axis: {room_text(r)}. The gripper comes straight down, so nothing may stand "
+                      + ". Keep free, centred " + ("{:g}, {:g} mm (x, y of the space) from the item's axis".format(*r["at_mm"]) if r.get("at_mm") else "on the item's axis")
+                      + f": {room_text(r)}. The gripper comes straight down, so nothing may stand "
                       "over these rooms either; a lid, a door or a cover over the seat must move clear of them."
                       for k, r in rooms.items() if "closing" in r] + [side(k, r) for k, r in rooms.items() if r.get("side")])] if rooms else []),
             ""] if mine or here else []

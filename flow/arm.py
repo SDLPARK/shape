@@ -315,6 +315,25 @@ def grasp_height(m: dict) -> float:
     return h - below if h > below else h / 2
 
 
+def grasp_point(m: dict, high: float | None = None) -> np.ndarray:
+    """Where the tool holds an item, from the middle of its bottom face: over that middle, or where the item says (`grip_at`)."""
+    return np.array([*(m.get("grip_at") or {}).get("at", (0.0, 0.0)), grasp_height(m) if high is None else high])
+
+
+def grip_width(m: dict) -> float:
+    return (m.get("grip_at") or {}).get("wide") or min(m["size_m"][:-1])
+
+
+def grip_turns(m: dict, step: int) -> list:
+    """The turns of the tool at which its fingers close on an item: every `step` deg round a cylinder, else across the narrower side of a box or
+    along the axis the item says; from the side, not from over the rest of an item that is held at its end."""
+    g, size = m.get("grip_at"), m["size_m"]
+    if m["shape"] == "cylinder" and not g:
+        return list(range(0, 360, step))
+    turns = [t for t in (0, 90, 180, 270) if ((t % 180 == 90) == (g["along"] == "x") if g else size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1]))]
+    return [t for t in turns if not g or m.get("grip") != "side" or np.dot(g["at"], [math.cos(math.radians(t)), math.sin(math.radians(t))]) < 1e-9]
+
+
 def top_pad(arm: dict, grasp: float, m: dict) -> float:
     return min(arm.get("pad") or 0.0, max(0.0, grasp - (arm.get("tip") or 0.0))) - (m.get("raised_m") or 0.0)
 
@@ -323,7 +342,7 @@ def side_pad(arm: dict, m: dict) -> float:
     """How far before its TCP the tool has the middle of an item taken from the side: the middle of its pads, and, when a box is so long that its end
     would reach the linkage behind the fingers, only as far as the fingers are deep (the box is held by its end)."""
     half, pad = max(m["size_m"][:-1]) / 2, arm.get("pad") or 0.0
-    return pad if m["shape"] != "box" or not pad or not arm.get("depth_m") else min(pad, arm["depth_m"] - half)
+    return pad if m["shape"] != "box" or m.get("grip_at") or not pad or not arm.get("depth_m") else min(pad, arm["depth_m"] - half)
 
 
 def pad_span(arm: dict, m: dict) -> tuple[float, float] | None:
@@ -454,9 +473,9 @@ def _across(arm: dict, Bi: np.ndarray, p0: np.ndarray, p1: np.ndarray, turn_deg:
             yield qs, "straight" if da is None else "around the base"
 
 
-def _hand(turn_deg: float, grasp: float, side: bool = False, pad: float = 0.0) -> np.ndarray:
-    """The item in the frame of the TCP: gripped upright, `grasp` over its bottom, by the tool held as `_down` says."""
-    return np.linalg.inv(_down(np.eye(4), [0, 0, grasp], turn_deg, side, pad))
+def _hand(turn_deg: float, grasp, side: bool = False, pad: float = 0.0) -> np.ndarray:
+    """The item in the frame of the TCP: gripped upright, at `grasp` from the middle of its bottom, by the tool held as `_down` says."""
+    return np.linalg.inv(_down(np.eye(4), grasp, turn_deg, side, pad))
 
 
 def _lean(Bi: np.ndarray, G: np.ndarray, top, height: float, toward: float, angle: float) -> np.ndarray:
@@ -473,8 +492,15 @@ def _met(arm: dict, B: np.ndarray, hits, q: list, grip: float, m: dict, G) -> st
     return hits(P, None if G is None else P["tcp"] @ G, m)
 
 
-def _first(arm: dict, B: np.ndarray, hits, qs: list, grip: float, m: dict, G) -> str | None:
-    return next((w for w in (_met(arm, B, hits, q, grip, m, G) for q in qs) if w), None) if hits else None
+def _first(arm: dict, B: np.ndarray, hits, qs: list, grip: float, m: dict, G, begun: bool = False) -> str | None:
+    """What is met first on the way through qs (`begun`: nothing at the first of them, as is known)."""
+    if not hits:
+        return None
+    w = next((w for w in (_met(arm, B, hits, q, grip, m, G) for q in qs[int(begun):]) if w), None)
+    if w or G is None or not m.get("solid") or not hasattr(hits, "between"):
+        return w
+    T = [B @ np.asarray(fk(arm, q, grip)["tcp"]) @ G for q in qs]
+    return next((w for a, b in zip(T, T[1:], strict=False) for w in [hits.between(a, b, m)] if w), None)
 
 
 def _joint_way(q0, q1) -> list:
@@ -501,7 +527,7 @@ def _transit(arm: dict, B: np.ndarray, hits, q0, q1, grip: float, m: dict, turns
     return ways[0][1], met, "straight"
 
 
-def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: float, up: np.ndarray, over_a: np.ndarray, q: list,
+def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: np.ndarray, up: np.ndarray, over_a: np.ndarray, q: list,
            side: bool):
     """The item over the place it is shown at: (across, down, turned, the legs of its path there, turned back, up again, the way in words)."""
     at, height = m["at"], m["size_m"][-1]
@@ -511,7 +537,7 @@ def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp
     out = math.atan2(o[1] - c[1], o[0] - c[0])
     n = max(2, math.ceil(abs(angle) / 0.04), math.ceil(abs(RISE + height - at["above"]) / STEP))
     for across, way in _across(arm, Bi, over_a, up, turn, q, side):
-        lower = _line(arm, Bi, _straight(up, o + [0, 0, RISE + grasp]), turn, across[-1], side)
+        lower = _line(arm, Bi, _straight(up, o + (grasp + [0, 0, RISE])), turn, across[-1], side)
         for d in (0, 45, -45, 90, -90, 135, -135, 180) if lower else ():
             lean = _follow(arm, [_lean(Bi, G, o + [0, 0, (1 - u) * (RISE + height) + u * at["above"]], height, out + math.radians(d), u * angle)
                                  for u in np.linspace(0, 1, n + 1)[1:]], lower[-1], 0.2)
@@ -524,16 +550,16 @@ def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp
             if legs and legs[-1]:
                 rise = _follow(arm, [_lean(Bi, G, end + [0, 0, (1 - u) * (RISE + height) + u * at["above"]], height, out + math.radians(d), u * angle)
                                      for u in np.linspace(1, 0, n + 1)[1:]], legs[-1][-1], 0.2)
-                lift = rise and _line(arm, Bi, _straight(end + [0, 0, RISE + grasp], np.array([end[0], end[1], up[2]])), turn, rise[-1], side)
+                lift = rise and _line(arm, Bi, _straight(end + (grasp + [0, 0, RISE]), np.array([*(end + grasp)[:2], up[2]])), turn, rise[-1], side)
             if lean and all(legs) and rise and lift:
                 yield across, lower, lean, legs, rise, lift, f"{way}, turned toward {round(math.degrees(out) + d) % 360} deg from x"
             if not angle:
                 break
 
 
-def _carries(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: float, z: float, q: list, side: bool):
+def _carries(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: np.ndarray, z: float, q: list, side: bool):
     a, b = np.array(m["from"], float), np.array(m["to"], float)
-    over_a, over_b, place = np.array([a[0], a[1], z]), np.array([b[0], b[1], z]), b + [0, 0, grasp + 0.001]
+    over_a, over_b, place = np.array([*(a + grasp)[:2], z]), np.array([*(b + grasp)[:2], z]), b + (grasp + [0, 0, 0.001])
     if not m.get("at"):
         for across, way in _across(arm, Bi, over_a, over_b, turn, q, side):
             drop = _line(arm, Bi, _straight(over_b, place), turn, across[-1], side)
@@ -541,7 +567,7 @@ def _carries(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, gra
                 yield [("across", across)], drop, way
         return
     (first, *_, last), over = m["at"].get("path") or [[0.0, 0.0]] * 2, m["at"]["over"]
-    up, off = (np.array([over[0] + p[0], over[1] + p[1], z], float) for p in (first, last))
+    up, off = (np.array([over[0] + p[0] + grasp[0], over[1] + p[1] + grasp[1], z], float) for p in (first, last))
     for across, lower, lean, legs, rise, lift, way in _shows(arm, Bi, m, turn, G, grasp, up, over_a, q, side):
         for back, _ in _across(arm, Bi, off, over_b, turn, lift[-1], side):
             drop = _line(arm, Bi, _straight(over_b, place), turn, back[-1], side)
@@ -563,7 +589,7 @@ def _edge(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, s0, q0, s1, grip: floa
     s0, d = np.asarray(s0, float), np.subtract(s1, s0)
     n = max(1, math.ceil(max(np.linalg.norm(d[:3]) / STEP, abs(d[3]) / 5)))
     qs = _follow(arm, [_down(Bi, (s0 + d * i / n)[:3], (s0 + d * i / n)[3], False, arm["pad"]) for i in range(1, n + 1)], list(q0), tries=1)
-    return qs if qs and not _first(arm, B, hits, qs[1:], grip, m, G) else None
+    return qs if qs and not _first(arm, B, hits, qs, grip, m, G, True) else None
 
 
 def _swing(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, sa, qa, sb, grip: float, m: dict, G):
@@ -578,7 +604,7 @@ def _swing(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, sa, qa, sb, grip: flo
         u = np.linspace(0, 1, n + 1)[1:]
         qs = _follow(arm, [_down(Bi, [c[0] + (r0 + (r1 - r0) * v) * math.cos(a0 + da * v), c[1] + (r0 + (r1 - r0) * v) * math.sin(a0 + da * v),
                                       sa[2] + d[2] * v], sa[3] + d[3] * v, False, arm["pad"]) for v in u], list(qa), tries=1)
-        if qs and not _first(arm, B, hits, qs[1:], grip, m, G):
+        if qs and not _first(arm, B, hits, qs, grip, m, G, True):
             yield qs, "around the base"
 
 
@@ -690,16 +716,17 @@ def ways(arm: dict, base, m: dict):
     Bi, side = np.linalg.inv(np.asarray(base, float)), m.get("grip") == "side"
     if held_by(arm, m) in ("suction", "rods"):
         return
-    size, at, grasp = m["size_m"], m.get("at"), grasp_height(m)
+    size, at, grasp = m["size_m"], m.get("at"), grasp_point(m)
     arm = {"pad": 0.0, **arm}
-    arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp, m)}
-    a, wide = np.array(m["from"], float), grip_value(arm, min(size[:-1]) + 0.02)
+    arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp[2], m)}
+    a, wide = np.array(m["from"], float), grip_value(arm, grip_width(m) + 0.02)
+    x, y = (a + grasp)[:2]
     z = max(a[2], m["to"][2], *([at["over"][2]] if at else [])) + size[-1] + 0.12
-    turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else (0, 90, 180, 270)
-    near = _seed(arm, Bi, a, [_down(Bi, [a[0], a[1], z], t, side, arm["pad"]) for t in turns]) or _toward(arm, Bi, a)
+    turns = grip_turns(m, 90 if at and not side else 30) if m["shape"] == "cylinder" or m.get("grip_at") else (0, 90, 180, 270)
+    near = _seed(arm, Bi, a, [_down(Bi, [x, y, z], t, side, arm["pad"]) for t in turns]) or _toward(arm, Bi, a)
     for t in turns:
-        start = ik(arm, _down(Bi, [a[0], a[1], z], t, side, arm["pad"]), near)
-        down = start and _line(arm, Bi, _straight(np.array([a[0], a[1], z]), a + [0, 0, grasp]), t, start, side)
+        start = ik(arm, _down(Bi, [x, y, z], t, side, arm["pad"]), near)
+        down = start and _line(arm, Bi, _straight(np.array([x, y, z]), a + grasp), t, start, side)
         for carry, drop, way in _carries(arm, Bi, m, t, _hand(t, grasp, side, arm["pad"]), grasp, z, start, side) if down else ():
             qs = [*down[::2], down[-1], *(q for name, part in carry if name != "hold" for q in [*part[::3], part[-1]]), *drop[::2], drop[-1]]
             yield t, way, [[0.0, *q, wide] for q in qs]
@@ -707,11 +734,13 @@ def ways(arm: dict, base, m: dict):
 
 def _brushes(arm: dict, m: dict, turn: float, u: np.ndarray, far: float, rise: float) -> bool:
     """Whether the open fingers would touch the item that stands at its place while they go `far` (m) along u, `rise` over where they hold it:
-    they are `spare_m` further apart than it is wide, and close along the y axis of the tool."""
+    they are `spare_m` further apart than it is wide, and close along the y axis of the tool. Held at its end, an item is left over that end."""
     size, span = m["size_m"], pad_span(arm, m)
     if m.get("grip") in ("suction", "rods") or (span[0] if span else 0.0) + rise >= size[-1]:
         return False
-    width, pads = min(size[:-1]), arm.get("pads") or {}
+    if m.get("grip_at") and np.dot(m["grip_at"]["at"], u[:2]) < -1e-9:
+        return True
+    width, pads = grip_width(m), arm.get("pads") or {}
     room = max(0.0, min(m.get("spare_m", SPARE[0]), max(arm["opening_m"]) - width)) / 2 - 0.001
     t, reach = math.radians(turn), max(size[:-1]) / 2 + float(pads.get("across") or 20.0) / 2000
     along, past = abs(u[0] * math.sin(t) - u[1] * math.cos(t)), abs(u[0] * math.cos(t) + u[1] * math.sin(t))
@@ -725,7 +754,7 @@ def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn
 
     def free(pts, q):
         qs = _line(arm, Bi, pts, turn, q)
-        return qs if qs and not _first(arm, B, hits, qs[1:], grip, m, G) else None
+        return qs if qs and not _first(arm, B, hits, qs, grip, m, G, True) else None
 
     for lift in LIFTS:
         up = free(_straight(p, p + [0, 0, lift]), at)
@@ -734,10 +763,12 @@ def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn
             break
     if not hits:
         return
-    for rise in RISES:
-        low = free(_straight(p, p + [0, 0, rise]), at)
-        if not low:
-            break  # a higher rise passes this one
+    blocked = False
+    for rise in (*RISES, *([0.0] if m.get("grip_at") else [])):  # held at its end, an item also goes level into its place, as into two slots
+        low = [at] if not rise else None if blocked else free(_straight(p, p + [0, 0, rise]), at)
+        blocked = not low  # a higher rise passes this one
+        if blocked:
+            continue
         for deg in range(0, 360, 30):
             u, pt, q = np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0.0]), p + [0, 0, rise], low[-1]
             for k in range(round(REACH_IN / SLIDE)):
@@ -755,10 +786,10 @@ def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn
                     break
 
 
-def _free_move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, hits, grasp: float, wide: float) -> dict | None:
+def _free_move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, hits, grasp: np.ndarray, wide: float) -> dict | None:
     a, b, size, B = np.array(m["from"], float), np.array(m["to"], float), m["size_m"], np.linalg.inv(Bi)
-    pick, place, round_ = a + [0, 0, grasp], b + [0, 0, grasp + 0.001], m["shape"] == "cylinder"
-    turns = range(0, 360, 15) if round_ else [t for t in (0, 90, 180, 270) if size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1])]
+    pick, place, round_ = a + grasp, b + (grasp + [0, 0, 0.001]), m["shape"] == "cylinder" and not m.get("grip_at")
+    turns = grip_turns(m, 15)
     z0 = max(a[2], b[2]) + size[-1] + 0.12 if clear_z is None else clear_z
     G = {t: _hand(t, grasp, False, arm["pad"]) for t in turns}
     sa, sb = (_seed(arm, Bi, w, [_down(Bi, p, t, False, arm["pad"]) for t in turns]) or _toward(arm, Bi, w) for w, p in ((a, pick), (b, place)))
@@ -789,7 +820,7 @@ def _free_move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | No
         for z in [zg, *(h for h in ([z0 + 0.05 * k for k in range(5)] if clear_z is None else [z0]) if h > zg + 1e-6)]:
             up = _edge(arm, Bi, B, hits, sa, qa, [pa[0], pa[1], z, ta], wide, m, G[ta])
             for over, way in _across(arm, Bi, np.array([pa[0], pa[1], z]), np.array([pb[0], pb[1], z]), (ta, tb_), up[-1]) if up else ():
-                if _first(arm, B, hits, over[1:], wide, m, G[ta]):
+                if _first(arm, B, hits, over, wide, m, G[ta], True):
                     continue
                 down = _edge(arm, Bi, B, hits, [pb[0], pb[1], z, tb_], over[-1], sb, wide, m, G[ta])
                 if down:
@@ -801,7 +832,7 @@ def _free_move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | No
         if not got:
             return None
         drop = _line(arm, Bi, eb[1], tb, got[0][-1])
-        if not drop or _first(arm, B, hits, drop[1:], wide, m, G[ta]):
+        if not drop or _first(arm, B, hits, drop, wide, m, G[ta], True):
             return None
         down = _line(arm, Bi, ea[1], ta, ea[2])
         return down and {"turn": ta, "turn_to": tb, "z": got[2], "way": got[1], "down": down, "carry": [("across", got[0])], "drop": drop,
@@ -857,7 +888,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
         cup = arm.get("suction_arm")
         if not cup or at:
             return "the tool has no vacuum cup (`kinematics.tool.suction`)" if not cup else "an item held by a vacuum cup is not shown over a place"
-        high = max(size[-1], SLACK)  # over a sheet thinner than that the boxes of the tool would reach what it lies on
+        high = grasp_point(m, max(size[-1], SLACK))  # over a sheet thinner than that the boxes of the tool would reach what it lies on
         got = _free_move(cup, Bi, m, q0, clear_z, hits, high, cup["open"])
         if got or not hits:
             return got or "no way from the pick to the place with the vacuum cup"
@@ -869,12 +900,11 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
                                                   (bare["drop"], "on the way down to its place"))
                     for w in [_first(cup, B, hits, qs, cup["open"], m, G)] if w), None)
         return {**bare, **({"meets": met[0], "meets_at": met[1], "meets_all": [list(met)]} if met else {})}
-    B, wide, shown, tried, seen = np.linalg.inv(Bi), grip_value(arm, min(size[:-1]) + m.get("spare_m", SPARE[0])), None, 0, {}
-    grasp = grasp_height(m)
-    arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp, m)}  # the place of the grasp point in the tool, for this move
-    turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else [
-        t for t in (0, 90, 180, 270) if size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1])]
-    pick, place, near = a + [0, 0, grasp], b + [0, 0, grasp + 0.001], None
+    B, wide, shown, tried, seen = np.linalg.inv(Bi), grip_value(arm, grip_width(m) + m.get("spare_m", SPARE[0])), None, 0, {}
+    grasp = grasp_point(m)
+    arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp[2], m)}  # the place of the grasp point in the tool, for this move
+    turns = grip_turns(m, 90 if at and not side else 30)
+    pick, place, near = a + grasp, b + (grasp + [0, 0, 0.001]), None
     for name, p, w in (("pick", pick, a), ("place", place, b)):
         seed = _seed(arm, Bi, w, [_down(Bi, p, t, side, arm["pad"]) for t in turns])
         if seed is None:
@@ -882,14 +912,14 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
         near = near or seed
     top = max(a[2], b[2], *([at["over"][2]] if at else []))
     z0 = top + size[-1] + 0.12 if clear_z is None else clear_z
-    low = min(z0, top + grasp + 0.02)
+    low = min(z0, top + grasp[2] + 0.02)
     heights = [*np.arange(z0, low - 1e-9, -0.01)]
     if hits and clear_z is None:
         heights = [z0, *(z0 + 0.05 * k for k in range(1, 5)), *heights[1:]]
-    for near in _postures(arm, _down(Bi, [*a[:2], z0], turns[0], side, arm["pad"]), near, bool(hits and side and not at)):
+    for near in _postures(arm, _down(Bi, [*pick[:2], z0], turns[0], side, arm["pad"]), near, bool(hits and side and not at)):
         tried = 0
         for z in heights:
-            over_a, best = np.array([a[0], a[1], z]), None
+            over_a, best = np.array([*pick[:2], z]), None
             for t in turns:
                 G = _hand(t, grasp, side, arm["pad"])
                 start = ik(arm, _down(Bi, over_a, t, side, arm["pad"]), near)
@@ -932,7 +962,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
 
 def _closed(arm: dict, B: np.ndarray, hits, got: dict, m: dict) -> str | None:
     """What the fingers meet once they have closed on the item where it is taken or set down: closing brings the tips of many grippers lower."""
-    return _first(arm, B, hits, [got["down"][-1], got["drop"][-1]], grip_value(arm, min(m["size_m"][:-1])), m, None)
+    return _first(arm, B, hits, [got["down"][-1], got["drop"][-1]], grip_value(arm, grip_width(m)), m, None)
 
 
 def _raised(arm: dict, B: np.ndarray, hits, got: dict, m: dict, again) -> tuple[dict, dict]:
@@ -1034,7 +1064,7 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
         if isinstance(got, str):
             problems.append(f"{m['item']}: {got}")
             continue
-        width, t_start, (x, y, z_to), t_at = min(m["size_m"][:-1]), rows[-1][0], m["to"], None
+        width, t_start, (x, y, z_to), t_at = grip_width(m), rows[-1][0], m["to"], None
         cup = m.get("grip") == "suction"  # a vacuum cup: the gripper's drive stays where it is
         if cup:
             k = _turns_near(arm, [q for qs in (got["down"], got["drop"], *(qs for name, qs in got["carry"] if name != "hold")) for q in qs],

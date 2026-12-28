@@ -207,6 +207,11 @@ check("places of a row that are each served by a motion of their own: the record
           [("pick", 0.1)], [("high", 0.2)], [], [("high", 0.0)], [("pick", 0.0)], [("pick", 0.04)], [("low", 0.2)], [], [("low", 0.0)], [("pick", 0.0)]]
       and [r[3] for r in every] == [r[3] for r in said] and [r[4] for r in said[5:7]] == ["pick to 0.04 at seat S11", "low in place of high at seat S11"]
       and said[0][4] is None and [r[2] for r in silent] == ["shown"] * 8 + ["missing", "shown"], (said, silent, every))
+places = {"S06.1": {"travel": 0.045}, "S06.2": {}, "S10.1": {"travel": 0.135}}
+goes_to = lambda now, seat, plays=(): [(m["joint"], m["to"]) for m in SY.to_seat("O11", list(plays), now, seat, ["S06.1", "S06.2"], places)]  # noqa: E731
+check("a module takes an item from one of several places: it goes to that place first when it stands elsewhere and no step of the operation takes it there",
+      goes_to({}, "S06.1") == [("travel", 0.045)] and goes_to({}, "S06.2") == [] and goes_to({"travel": 0.045}, "S06.1") == [] and goes_to({"travel": 0.09}, "S06.2") == [("travel", 0.0)]
+      and goes_to({}, "S06.1", [{"operation": "O11", "joint": "travel", "to": 0.045}]) == [])
 K = FLOW.AF.check_cad_module()
 drives = {"x": {"part": "P01"}, "y": {}, "z": {"part": "P09"}}
 rows, _ = K.review({}, {"parts": [{"id": "P01", "name": "X servo motor"}], "explain": {"motions": [
