@@ -725,14 +725,16 @@ def concept(p: Path, a, log) -> int:
             log(f"The session of reply {n} reached material outside its folder: that reply is taken back (asked by {who(a)}), and stage 1 stands as "
                 f"it was before it (logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
             return 0
-        if st == "failed" and a.retry and not a.reply and AF.at_limit(md) and not (md / "logs" / "CONTAMINATED.json").exists():
+        if st == "failed" and a.retry and a.reply:  # the first concept was stopped and goes on with what the person asks for
+            asked, before, t0, n = "reply", seen(p, "concept"), time.time(), 0
+        if st == "failed" and a.retry and AF.at_limit(md) and not (md / "logs" / "CONTAMINATED.json").exists():
             more = len(list((md / "logs").glob("concept_more_*_run.json"))) + 1
-            concept_session(md, p.name, model, 0, AF.MORE0.replace("round0/READY", "READY"), f"concept_more_{more}", log)
-        elif st == "new" or (st == "failed" and a.retry and not a.reply):
+            concept_session(md, p.name, model, 0, AF.MORE0.replace("round0/READY", "READY") + AF.asked_too(a.reply), f"concept_more_{more}", log)
+        elif st == "new" or (st == "failed" and a.retry):
             if st == "failed":
                 RI.move_aside(md, p / "_old" / f"concept_failed_{AF.stamp()}")
             prompt = plan_setup(p, md, model) if plans(facts(p)) else concept_setup(p, md, model)
-            concept_session(md, p.name, model, 0, prompt, "concept", log)
+            concept_session(md, p.name, model, 0, prompt + AF.asked_too(a.reply), "concept", log)
         else:
             n, auto = len(list((md / "logs").glob("reply_*_run.json"))) + 1, bool(getattr(a, "plan_again", False))
             if st == "done":
@@ -1627,7 +1629,8 @@ def cad(p: Path, a) -> int:
                   "--fix <file>, or accept with --proceed.")
             continue
         before = None
-        acts = [what for said, what in ((getattr(a, "fix", None), "fix"), (a.reply, "reply"), (a.proceed, "accept")) if said] if st == "chat0" else []
+        more = bool(st == "failed0" and a.retry and a.reply)  # the first drawing was stopped and goes on with what the person asks for
+        acts = [what for said, what in ((getattr(a, "fix", None), "fix"), (a.reply, "reply"), (a.proceed, "accept")) if said] if st == "chat0" else ["reply"] * more
         was, t0 = seen(p, "cad", mdir) if acts else None, time.time()
         if getattr(a, "fix", None):
             fix_check(mdir / model, a.fix)
@@ -1636,7 +1639,7 @@ def cad(p: Path, a) -> int:
             except (OSError, ValueError):
                 before = {}
         extra = ["--until", "cad", *(["--restart", "--yes", "--prepare"] if a.restart else
-                                    person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
+                                    person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else []), *(["--reply", a.reply] if more else [])]),
                  *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
         told = mdir / model / "work" / AF.ASKED
         if a.reply and told.parent.is_dir() and (asked_here := "\n\n".join(x for x in (AF.changed_words(mdir), asked_now(p, "cad", RI.module_id(mdir))) if x)):
@@ -1654,7 +1657,7 @@ def cad(p: Path, a) -> int:
             if what == "accept":
                 took = "applied" if after not in CAD_STATES else "failed"
             else:
-                took = "failed" if r or after != "chat0" or session_failed(mdir / model, t0, ("chat0",)) else "applied" if now != was else "no_change"
+                took = "failed" if r or after != "chat0" or session_failed(mdir / model, t0, ("round0",) if more else ("chat0",)) else "applied" if now != was else "no_change"
             if (what, took) == ("accept", "applied"):
                 (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
             decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else

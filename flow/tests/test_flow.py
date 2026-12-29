@@ -1074,6 +1074,14 @@ main(root, "A79", "--prepare", "--retry")
 check("round 0 whose process was cut off (stopped by hand, lost) goes on in the same session; one that ended with its own error does not",
       st_c == "failed0" and lim_c == "stop" and err_c is None and AF.state(mc) == "chat0"
       and [t for m, t, _ in SEEN if m == "A79"] == ["round0", "round0_more_1"] and not (mc.parent / "_old").exists(), (st_c, lim_c, err_c, AF.state(mc), [t for m, t, _ in SEEN if m == "A79"], (mc.parent / "_old").exists()))
+mc2 = text_module("A69_words", reference=False) / "gpt"
+n_c = len(SEEN)
+main(root, "A69", "--prepare")
+main(root, "A69", "--prepare", "--retry", "--reply", "Use a belt instead.")
+says_c = [(r["who"], r["text"]) for r in AF.chat_rows(mc2, "0")]
+check("words the person stopped the first drawing for go to the session that goes on, and are kept in the talk before its answer",
+      AF.state(mc2) == "chat0" and [t for _, t, _ in SEEN[n_c:]] == ["round0", "round0_more_1"] and SEEN[-1][2].endswith("Use a belt instead.")
+      and says_c == [("person", "Use a belt instead."), ("agent", "finished after the stop")], (AF.state(mc2), SEEN[-1], says_c))
 
 
 class Lost(BaseException):
@@ -1424,6 +1432,25 @@ RI.run_session = kept_4
 check("stage 1 whose process was lost in its first session goes on in that session, with what it made, instead of starting over",
       st_pl == "failed" and FLOW.concept_state(pl) == "ready" and [(g[0], *g[2:]) for g in gone] == [("concept",), ("concept_more_1", "thread-5", True)]
       and "write `READY` last" in gone[1][1] and not (pl / "_old").exists(), (st_pl, FLOW.concept_state(pl), [(g[0], *g[2:]) for g in gone]))
+for n_w, going in enumerate((True, False)):  # its session goes on, or it left none and the concept starts over
+    pw = TMP / f"lost_words_{n_w}"
+    shutil.copytree(proj, pw)
+    gone = []
+    RI.run_session = lambda md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None: lost(md, tag, prompt, gone)
+    try:
+        flow(pw, "concept")
+    except Lost:
+        pass
+    if not going:
+        RI.write_json(pw / "concept" / "logs" / "concept_run.json", {"tag": "concept", "session_id": None, "problems": ["error"], "result": {"subtype": "error"}})
+        (pw / "concept" / "logs" / "concept_start.json").unlink(missing_ok=True)
+    RI.run_session = session_on
+    rc_w, last_w, _ = flow(pw, "concept", "--retry", "--reply", "Only one arm.")
+    RI.run_session = kept_4
+    row_w = [json.loads(x) for x in (pw / "decisions.jsonl").read_text(encoding="utf-8").splitlines()][-1]
+    check("stage 1 stopped in its first session takes what the person asks for" + (" in that session" if going else ", also when it has to start over"),
+          rc_w == 0 and len(gone) == 2 and gone[1][0] == ("concept_more_1" if going else "concept") and gone[1][1].endswith("Only one arm.")
+          and FLOW.concept_state(pw) == "ready" and (row_w["action"], row_w["result"]) == ("reply", "applied"), (rc_w, last_w, [(g[0], g[1][-60:]) for g in gone], row_w))
 rc, last, doc = flow(proj, "concept")
 cm = proj / "concept"
 d4 = RI.read_json(cm / "design.json")
@@ -2255,6 +2282,8 @@ fix4 = said4()[-1]
 MODE4["chat0"] = "stopped"
 rc_b, last_b, doc_b = flow(proj, "cad", "M01", "--reply", "make it wider")
 row_b = said4()[-1]
+flow(proj, "cad", "M01", "--reply", "make it wider, and lower")
+told_b = SEEN4[-1][1]
 MODE4["chat0"] = "same"
 rc_s, last_s, doc_s = flow(proj, "cad", "M01", "--reply", "make it wider")
 row_s = said4()[-1]
@@ -2266,6 +2295,7 @@ check("decisions: a session that changes only the record of the CAD, outside the
       "the record is that of the whole record",
       (row_w["action"], row_w["result"], rc_w) == ("reply", "applied", 0) and row_w["from"]["cad"] == row_w["of"]["cad"]
       and row_w["from"]["record"] != row_w["of"]["record"], row_w)
+check("other words sent after a change was cut off take its place", "make it wider, and lower" in told_b, told_b[-300:])
 check("decisions: a change is recorded after its session with the versions before and after; a session that was cut off is recorded as failed and "
       "the command fails; one that changed nothing is recorded as that",
       (fix4["action"], fix4["result"]) == ("fix", "applied") and fix4["from"]["cad"] != fix4["of"]["cad"]

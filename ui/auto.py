@@ -24,7 +24,7 @@ except ImportError:
     import fcntl
     msvcrt = None
 
-NAME, FILE, DID = "autopilot", "autopilot.json", "autopilot_did.jsonl"
+NAME, FILE, DID, CHANGES = "autopilot", "autopilot.json", "autopilot_did.jsonl", "change_queue.json"  # CHANGES: the queue of changes.py
 EVERY_S, LOOK_S, WAIT_S, SAME = 2, 60, 1800, 4
 CAD_WAIT_H = 12  # how long it waits for the maker's CAD files that only a person can download
 ORDER = {"concept": 0, "sim": 1, "cad": 2, "motion": 3}
@@ -320,16 +320,17 @@ class Autopilot:
         """One step of the project that waited longest; nothing while a command of this viewer runs."""
         if self.host.JOB.busy():
             return False
-        roots = [f.parent for f in self.host.CFG.projects.glob(f"*/{FILE}") if (f.parent / "project.json").is_file()]
+        roots = {f.parent for name in (FILE, CHANGES) for f in self.host.CFG.projects.glob(f"*/{name}") if (f.parent / "project.json").is_file()}
         if not roots or not self.drives():
             return False
         for root in sorted(roots, key=lambda r: self.acted.get(r.name, 0)):
             doc = self.kept(root)
             put = None if self.here(doc) else next((x for x in doc.get("later") or [] if x["at"] == self.home() and time.time() >= x["until"] + 60), None)
-            if not (self.here(doc) or put) or self.host.received(root) or self.host.is_example(root):
+            queued = (root / CHANGES).is_file()
+            if not (self.here(doc) or put or queued) or self.host.received(root) or self.host.is_example(root):
                 continue
             try:
-                done = self.go_on(root, put) if put else self.step(root, doc.get("run") or {})
+                done = queued and self.host.QUEUE.step(root) or (self.go_on(root, put) if put else self.here(doc) and self.step(root, doc.get("run") or {}))
             except (OSError, ValueError, LookupError, TypeError, AttributeError, subprocess.SubprocessError) as e:
                 done = self.stop(root, f"it could not go on: {type(e).__name__}: {e}")
             if done:
@@ -383,10 +384,14 @@ class Autopilot:
 
     def outcome(self, root, job: dict) -> dict:
         """How a command ended that no viewer saw ending: the flow writes a change down when it is through. Without that it was cut off."""
+        row = self.decided(root, job)
+        return {"exit": int(row.get("result") == "failed")} if row else {"cut": True}
+
+    def decided(self, root, job: dict) -> dict | None:
+        """What the flow wrote down last of the step of a command since it began."""
         f, since = root / "decisions.jsonl", datetime.fromisoformat(job["since"])
         rows = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()] if f.is_file() else []
-        row = next((r for r in reversed(rows) if (r.get("stage"), r.get("module")) == (job["stage"], job["module"]) and datetime.fromisoformat(r["time"]) >= since), None)
-        return {"exit": int(row.get("result") == "failed")} if row else {"cut": True}
+        return next((r for r in reversed(rows) if (r.get("stage"), r.get("module")) == (job["stage"], job["module"]) and datetime.fromisoformat(r["time"]) >= since), None)
 
     def limit(self, root, since: str, tail: list) -> dict | None:
         """Whether a session of the command that ran since then was stopped by the usage limit of the plan, and when that is over."""
@@ -401,12 +406,27 @@ class Autopilot:
         return dict(zip(("resets", "harness"), max(hits, key=lambda x: x[0]))) if hits else None
 
     def wait(self, root, resets: float | None, harness: str | None = None) -> bool:
-        """Go on a minute after the limit is over; where that is not known, look again in half an hour."""
-        t = time.time()
-        until = resets + 60 if resets and resets > t else t + WAIT_S
+        until = self.over(resets)
         self.note(root, until=until, tried=None)
-        self.did(root, wait=until, known=bool(resets and resets > t), harness=harness)
+        self.did(root, wait=until, known=bool(resets and resets > time.time()), harness=harness)
         return True
+
+    def over(self, resets: float | None) -> float:
+        """Go on a minute after the limit is over; where that is not known, look again in half an hour."""
+        return resets + 60 if resets and resets > time.time() else time.time() + WAIT_S
+
+    def pending(self, root) -> bool:
+        """Whether a command it started has ended and it has not looked at that yet."""
+        doc = self.kept(root)
+        return self.here(doc) and bool((doc.get("run") or {}).get("now"))
+
+    def cut(self, root) -> None:
+        """Its command is stopped for the queue of changes (changes.py): that is no failure, and a change of its round is sent again."""
+        batch, job = (run := self.kept(root).get("run") or {}).get("batch"), run.get("now")
+        if job:
+            if batch and job.get("item") is not None:
+                batch["items"][job["item"]]["state"] = "waiting"
+            self.note(root, now=None, batch=batch)
 
     def run(self, p: Project, doc: dict, stage: str, module: str | None = None, args: list | None = None, item: int | None = None) -> bool:
         """Starts a command; whether it started."""

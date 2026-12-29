@@ -49,7 +49,7 @@ python flow/run.py <project> pause | resume     hold what runs in the project (a
 
 A call runs what it can and stops where the person is needed; `status` shows the to-do.
 
-- `--reply "..."` a change request or an answer; `--proceed` accepts and goes on; `--retry` runs a failed step again.
+- `--reply "..."` a change request or an answer; `--proceed` accepts and goes on; `--retry` runs a failed step again. `--retry --reply "..."` goes on with a first concept or a first CAD that was stopped, with what the person asks for.
 - `--fix FILE`: `{"items": [{"caution": "K01", "how": "..."}, {"part": "<name>", "how": "..."}, {"check": "<list>:<id>", "how": "..."}]}`.
 - `sim --set FILE`: `{"values": [{"rule": "limits", "joint": "<name>", "answer": [lower, upper], "text": "..."}]}`; rules `limits`, `home`, `effort_velocity`, `acceleration`, `mass`, `motions`.
 - `--problem KEY` ties a change to a problem of `system/verification.json`; `--diagnosis D01` marks a reply as the request of a diagnosis entry.

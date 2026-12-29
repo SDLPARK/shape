@@ -221,9 +221,12 @@
   }
   function working() { return !!(S.job && S.job.running) || !!(S.P && S.P.running); }
   function busy() { return S.received ? true : working(); }
+  const queues = (key) => working() && !!S.queue && key !== "extension";  // what is asked for while a step runs goes into the queue (queue.js)
+  const askFor = (key, moduleId, text) => (queues(key) ? window.SHAPE_UI.queue.add(key, moduleId, text) : run(key, moduleId || null, (key === "extension" ? ["run"] : []).concat("--reply", text)));
+  const askButton = (key, onclick) => h("button", { text: queues(key) ? "Add to the queue" : "Ask for the change", disabled: busy() && !queues(key), onclick: onclick });
   function waitNote() {
     const r = S.job && S.job.running ? S.job : S.P && S.P.running;
-    return r ? "Waits for " + join([r.stage, r.module]) + " to end" : "";
+    return r ? "Waits for " + [r.stage, r.module].filter(Boolean).join(" ") + " to end" : "";
   }
   function todos() { return S.example || S.received ? [] : (S.P || {}).todos || []; }
   function todoFor(key, moduleId) {
@@ -362,7 +365,7 @@
       h("div", { class: "row" }, dot("waiting"), h("span", { text: (accept && accept.say) || plain(t.text) || (t.kind === "proceed" ? "Look at the result." : "The agent asks.") })),
       box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
-        h("button", { text: asksChange(t) ? "Ask for the change" : "Send", disabled: busy(), onclick: send }),
+        asksChange(t) ? askButton(key, send) : h("button", { text: "Send", disabled: busy(), onclick: send }),
         t.kind === "proceed" && key === "concept" && reopened() ? h("button", { text: "Accept, keep the CADs", disabled: busy(),
           title: "The CAD is not drawn again, only checked",
           onclick: () => { forget(key, null); run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]); } }) : null,
@@ -395,7 +398,7 @@
     box.value = drafts[k] || "";
     fit();
     box.addEventListener("input", () => { drafts[k] = box.value; fit(); });
-    return (text) => run(key, moduleId || null, (key === "extension" ? ["run"] : []).concat("--reply", text)).then((ok) => { if (ok) delete drafts[k]; return ok; });
+    return (text) => askFor(key, moduleId, text).then((ok) => { if (ok) { delete drafts[k]; box.value = ""; fit(); } return ok; });
   }
   const forget = (key, moduleId) => { delete drafts[S.name + "|" + changeKey(key, moduleId)]; };
   // Words written for the person into the change box of a page (the helper does this): they stand there when the page opens.
@@ -428,8 +431,7 @@
   function changeBar(key, moduleId) {
     if (canChange(key, moduleId) !== "accepted") return null;
     const box = h("textarea", { rows: 2, placeholder: "Ask for a change", "data-change": changeKey(key, moduleId) });
-    const ask = h("button", { text: "Ask for the change", disabled: busy(), title: busy() ? waitNote() : "", onclick: () => typed(box, send) });
-    const send = drafted(box, key, moduleId);
+    const send = drafted(box, key, moduleId), ask = askButton(key, () => typed(box, send));
     return h("div", { class: "stack change", style: "gap:6px;flex:1" }, box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() || CHANGE[key] || "" }), ask));
   }
@@ -440,7 +442,7 @@
     dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: typeof title === "string" ? title : "Ask for a change of the concept" }),
       h("p", { class: "sub", text: CHANGE.concept }), box,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
-        h("button", { class: "primary", text: "Ask", onclick: () => typed(box, (text) => { dialog.close(); run("concept", null, ["--reply", text]); }) }))));
+        h("button", { class: "primary", text: "Ask", onclick: () => typed(box, (text) => { dialog.close(); askFor("concept", null, text); }) }))));
     dialog.showModal();
   }
   function runButton(key, moduleId, status, label) {
@@ -499,6 +501,7 @@
       node.textContent = S.flow ? totals() : "flow/run.py not found";
     }
     drawMachine();
+    window.SHAPE_UI.queue.draw();
     document.querySelectorAll(".live-line").forEach(fillLive);
     if (!$("monitor").hidden) drawMonitor();
     if (!$("log").hidden) renderLog();
@@ -684,6 +687,7 @@
     if (!keep) S.query = {};
     setHash();
     renderRail();
+    window.SHAPE_UI.queue.draw();
     mount();
   }
 
@@ -715,6 +719,7 @@
     S.received = data.received || null;
     S.auto = data.autopilot || null;
     S.did = data.did || [];
+    S.queue = data.queue || null;
     S.machine = data.machine || null;
     S.live = data.live || null;
     S.agent = data.agent || null;
@@ -739,7 +744,7 @@
     clearTimeout(timer);
     timer = setTimeout(async () => {
       await refresh();
-      schedule(working() ? 1500 : 8000);
+      schedule(working() || (S.queue && S.queue.go) ? 1500 : 8000);
     }, ms);
   }
   async function open(name, view, moduleId) {
@@ -750,12 +755,13 @@
     S.received = null;
     S.auto = null;
     S.did = [];
+    S.queue = null;
     S.stamp = "";
     if (name) {
       try {
         const data = await api("GET", "/api/p/" + name);  // as it was written last; the next look works the state out anew, which takes seconds
         polls = 3;
-        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
+        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || []; S.queue = data.queue || null;
         S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null; S.extensions = data.extensions || null;
         S.stamp = stampOf();
         await window.SHAPE_UI.words.load(name);
@@ -1594,7 +1600,7 @@
         ["checks", "Checks"], wiring.has() ? ["wiring", wiring.label()] : null].filter(Boolean).map(([k, name]) =>
         h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; draw(); } }, name)));
       right.appendChild(h("section", { class: "box", style: "flex:1" }, h("header", {}, seg, h("span", { class: "grow" }),
-        stage("concept").status === "done" ? h("button", { class: "ghost", text: "Change", disabled: busy(), onclick: changeConcept }) : null,
+        stage("concept").status === "done" ? h("button", { class: "ghost", text: "Change", disabled: busy() && !queues("concept"), onclick: changeConcept }) : null,
         st.log ? h("button", { class: "ghost", text: "log", onclick: () => showLog(st.log) }) : null,
         st.system ? h("a", { href: fileUrl(st.system), target: "_blank", rel: "noopener", text: "system.md" }) : null),
         h("div", { class: "body" }, listing())));
@@ -1626,7 +1632,7 @@
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     once: once, modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, bomUrl: bomUrl, draft: draft, typed: typed, shown: shown,
-    run: run, go: go, mount: mount, refresh: refresh, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
+    run: run, go: go, mount: mount, refresh: refresh, schedule: schedule, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {

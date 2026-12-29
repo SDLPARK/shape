@@ -41,7 +41,7 @@ from licence import why_private  # noqa: E402
 FORMAT, RECEIVED = 2, "received.json"
 SKIP_DIRS = {"_old", "__pycache__", "node_modules"}
 SKIP_DIR_START = ("_old", "result_before_")
-SKIP_FILES = {"received.json", "sdll.json", "autopilot.json", "paths.json", "thumbs.db", "placeholders_done.json", "partdown.md", "builds3d.json"}
+SKIP_FILES = {"received.json", "sdll.json", "autopilot.json", "change_queue.json", "paths.json", "thumbs.db", "placeholders_done.json", "partdown.md", "builds3d.json"}
 SKIP_ENDS = ("_stream.jsonl", "_prompt.txt", "_build.log", ".lock", ".tmp")
 THIRD_PARTY_DIRS = {"vendor", "community", "given"}
 THIRD_PARTY_KEEP = {"fetched.json"}

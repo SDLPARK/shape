@@ -16,6 +16,7 @@
   <span id="totals" class="sub"></span>
   <button id="tutorial" class="tutorial" type="button">Tutorial</button>
   <button id="autopilot" class="ghost" hidden></button>
+  <button id="queue" class="ghost" type="button" hidden></button>
   <span id="lang" class="seg lang" role="group" aria-label="Language"><button type="button" lang="ko" data-lang="ko">한국어</button><button type="button" lang="en" data-lang="en">EN</button></span>
   <details id="more" class="more"><summary class="button">More</summary><div class="menu">
     <button id="library" class="ghost">Library</button>
@@ -28,6 +29,7 @@
   </div></details>
 </header>
 <nav id="rail" aria-label="Stages"></nav>
+<aside id="changes" aria-label="Changes" hidden></aside>
 <main id="view"></main>
 <aside id="log" hidden><header><b id="log-title">Log</b><span class="grow"></span><button id="pause" class="ghost" hidden>Pause</button><button id="stop" class="ghost">Stop</button>
   <button id="log-close" class="ghost" aria-label="Close">×</button></header><pre id="log-text"></pre></aside>
@@ -42,6 +44,7 @@
 <script src="/web/ko.js"></script>
 <script src="/web/practice.js"></script>
 <script src="/web/app.js"></script>
+<script src="/web/queue.js"></script>
 <script src="/web/requirements.js"></script>
 <script src="/web/options.js"></script>
 <script src="/web/problems.js"></script>

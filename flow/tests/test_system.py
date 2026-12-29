@@ -136,6 +136,26 @@ turns_ = led([0, 1, 0]), led([0, -1, 0]), led([-1, 0, 0]), led([0, 1, 0], [-1, 0
 led([-1, 0, 0])
 check("stage 3: when the changed CAD leads a motion along another line than the joint of the model, the model is made again; the same line, either way round, is kept",
       turns_[0] == turns_[1] == turns_[4] == [] and len(turns_[2]) == len(turns_[3]) == 1 and AF.carry_over(md, lambda x: None) is False, turns_)
+
+def stood(at, now, before=None, ref=None, name="pump turn"):
+    """The joint of a pump at `at` mm after a fix of the CAD whose record gives its motion the line through `now`, and through `before` until then."""
+    mot = lambda p: {"explain": {"motions": [{"name": "pump turn", "axis": [0, 0, 1], "range": None, "cad": {"axis": [0, 0, 1], "point_mm": p, "range": None}}]}}  # noqa: E731
+    RI.write_json(md / "work" / "contract.json", {"joints": [{"name": name, "type": "continuous", "axis": [0, 0, 1], "origin_m": [v / 1000 for v in at],
+                                                              "evidence": [{"ref": ref}] if ref else []}, {"name": "lift", "type": "prismatic", "axis": [0, 0, 1]}]})
+    RI.write_json(md / "work" / "trace.json", mot(now))
+    RI.write_json(md / "logs" / "reopen_f1.json", {"round": "f1", "record": AF.viewed(mot(before)) if before else {"motions": {}}})
+    said = []
+    AF.follow_points(md, said.append)
+    return [round(v * 1000, 3) for v in RI.read_json(md / "work" / "contract.json")["joints"][0]["origin_m"]], said
+old_, new_ = [1108, 1953, 1183], [1159, 1964, 1183]
+(md / "logs").mkdir(exist_ok=True)
+stood_ = (stood(old_, new_, old_), stood(old_, new_), stood(old_, new_, old_, "pump turn", "rotor"), stood([1108, 1953, 1000], old_, old_), stood([1120, 1953, 1183], new_, old_))
+check("stage 3: a joint turns about the line the fixed CAD gives its motion: it follows from the line it stood on, also under another name and from a record that did "
+      "not keep the line yet; a point further along the same line is the same line, and a joint that was set apart from the record is left and named",
+      [x[0] for x in stood_] == [new_, new_, new_, [1108, 1953, 1000], [1120, 1953, 1183]] and [len(x[1]) for x in stood_] == [1, 1, 1, 0, 1]
+      and "by 52.2 mm" in stood_[0][1][0] and stood_[4][1][0].startswith("Note: not taken over"), stood_)
+(md / "logs" / "reopen_f1.json").unlink()
+(md / "logs").rmdir()
 for f_ in ("contract.json", "trace.json"):
     (md / "work" / f_).unlink()
 

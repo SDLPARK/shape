@@ -784,7 +784,7 @@ def message(md: Path, tag: str) -> str:
     return next((str(r.get("result") or "") for r in reversed(rows) if r.get("type") == "result"), "").strip()
 
 
-def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
+def first(mdir: Path, md: Path, model: str, log, photo: dict | None, words: str | None = None) -> None:
     create = RI.create_from(mdir)
     text = mdir / "text" / RI.TEXT_FILE if create and create["kind"] == "text" else None
     if text and not (text.exists() and text.read_text(encoding="utf-8").strip()):
@@ -862,7 +862,7 @@ def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
         prompt = fill("round0.md", {"{STEP_NAME}": step.name, "{REVISED_NAME}": RI.revised_path(md).name,
                                     "{EVIDENCE}": " and ".join([*([PHOTOS_GIVEN.replace("{PICTURES}", RI.picture_note(md, RI.HARNESS[model]))] if use else []),
                                                                *([VIDEO_GIVEN] if video else [])]), **cad_words(md, "round0")})
-    run(md, mdir, model, 0, prompt, "round0", log)
+    run(md, mdir, model, 0, prompt + asked_too(words, md, "round0"), "round0", log)
     ready0(mdir, md, model, log, "round0")
 
 
@@ -873,6 +873,17 @@ VIDEO_GIVEN = ("frames of a video of the whole set-up at work, of which this dev
 MORE0 = ("Your session reached a limit or was stopped before the work was finished. What you made is still in the working "
          "directory. Go on from where you stopped, finish the steps of your "
          "instructions and write `round0/READY` last.")
+TOO = ("\n\nThe person asks for this before you go on. Follow it in what you make: where it differs from the design you were given or had begun, it comes "
+       "first. Keep everything it does not touch as it is.\n\n")
+
+
+def asked_too(words: str | None, md: Path | None = None, tag: str = "") -> str:
+    """What the person asked for while the first result was still being made, for the end of the message its session goes on with."""
+    if not words:
+        return ""
+    if md:
+        chat_log(md, "0", "person", words, tag, via="--reply")
+    return TOO + words
 
 
 def usage_limit(L: Path, tags=lambda tag: True) -> dict | None:
@@ -909,9 +920,9 @@ def at_limit(md: Path) -> str | None:
     return lim if session(md).get("session_id") else None
 
 
-def more0(mdir: Path, md: Path, model: str, log) -> None:
+def more0(mdir: Path, md: Path, model: str, log, words: str | None = None) -> None:
     tag = f"round0_more_{len(list((md / 'logs').glob('round0_more_*_run.json'))) + 1}"
-    run(md, mdir, model, 0, MORE0, tag, log)
+    run(md, mdir, model, 0, MORE0 + asked_too(words, md, tag), tag, log)
     ready0(mdir, md, model, log, tag)
 
 
@@ -1245,7 +1256,7 @@ def record_gaps(md: Path) -> list[str]:
 
 
 def record_turns(md: Path) -> list[str]:
-    """The motions the record of the CAD now leads along or about another line than the joint of the model, in the frame the CAD is drawn in."""
+    """The motions the record of the CAD now leads another way than the joint of the model, in the frame the CAD is drawn in."""
     try:
         doc, t = RI.read_json(md / "work" / "contract.json"), RI.read_json(md / "work" / "trace.json")
     except (OSError, ValueError):
@@ -1297,6 +1308,46 @@ def called_now(md: Path, log) -> None:
         log("Motions with another name in the record of the fixed CAD, each the joint that moves the same parts: " + ", ".join(f"{a} -> {b}" for a, b in names.items()))
 
 
+VERSION_OF = ("import json,sys; from cadtwin.rigid.contract import record_version\n"
+              "record_version(sys.argv[1], 'agent', sys.argv[2]); print(json.dumps({'ok': True}))")
+
+
+def follow_points(md: Path, log) -> None:
+    """A joint turns about the line the record of the fixed CAD now gives its motion, when it stood on the line of the record before the fix. Another
+    direction is for record_turns."""
+    contract = md / "work" / "contract.json"
+    try:
+        doc, now = RI.read_json(contract), viewed(RI.read_json(md / "work" / "trace.json")).get("points") or {}
+    except (OSError, ValueError):
+        return
+    notes = sorted((md / "logs").glob("reopen_f*.json"), key=lambda f: int(f.stem.split("_f")[1]))
+    before = ((RI.read_json(notes[-1]).get("record") or {}).get("points") if notes else None) or {}
+    plain = lambda x: re.sub(r"[^a-z0-9]+", "_", str(x).lower()).strip("_")  # noqa: E731
+    moved, own = [], {plain(j.get("name")) for j in doc.get("joints") or [] if isinstance(j, dict)}
+    for j in (j for j in doc.get("joints") or [] if isinstance(j, dict)):
+        called = [plain(j.get("name")), *({plain(e.get("ref")) for e in j.get("evidence") or [] if isinstance(e, dict)} - own)]  # its name in the record, now or before
+        name = next((n for c in called for n in now if plain(n) == c), None)
+        at, axis = j.get("origin_m"), j.get("axis")
+        if name is None or not at or not axis:
+            continue
+        def off(p, at=at, axis=axis):  # from the line of the joint, in mm
+            d = [a / 1000 - b for a, b in zip(p, at, strict=True)]
+            along = sum(a * b for a, b in zip(d, axis, strict=True)) / math.hypot(*axis)
+            return 1000 * math.sqrt(max(0.0, sum(a * a for a in d) - along * along))
+        if off(now[name]) <= 0.1:
+            continue
+        old = next((before[n] for n in before if plain(n) in called), None)
+        if old is not None and off(old) > 0.1:
+            log(f"Note: not taken over from the CAD record (the line of {j['name']} is {off(now[name]):.1f} mm off the record; it was set apart from the record before the fix).")
+            continue
+        moved.append(f"{j['name']} by {off(now[name]):.1f} mm to {now[name]} mm")
+        j["origin_m"] = [round(v / 1000, 6) for v in now[name]]
+    if moved:
+        RI.write_json(contract, doc)
+        mcp(md, VERSION_OF, contract, "the tool: joints that follow their line in the record of the CAD: " + "; ".join(moved))
+        log("Joints of the model follow the line the fixed CAD gives them: " + "; ".join(moved))
+
+
 def carry_over(md: Path, log) -> bool | None:
     contract = md / "work" / "contract.json"
     was = RI.read_json(contract).get("step_sha256") if contract.exists() else None
@@ -1314,6 +1365,7 @@ def carry_over(md: Path, log) -> bool | None:
     inventories(md, log)
     if was == RI.sha256(RI.base_step(md)):
         called_now(md, log)
+        follow_points(md, log)
         return None
     opened = touched_since(md, was)["open"]
     if opened:
@@ -1340,6 +1392,7 @@ def carry_over(md: Path, log) -> bool | None:
                 "for the CAD before the fix. Stage 3 makes the model again.")
             return False
         called_now(md, log)
+        follow_points(md, log)
         return True
     log("The model of stage 3 does not fit the fixed CAD any more: " + "; ".join((got.get("errors") or [str(got.get("error"))])[:4]))
     return False
@@ -1892,7 +1945,9 @@ def viewed(t: dict) -> dict:
     force = {str(m.get("name")): m["drive"].get("torque_nm" if m.get("unit") == "rad" else "force_n") for m in ex.get("motions") or []
              if isinstance(m, dict) and isinstance(m.get("drive"), dict)}
     force = {k: v for k, v in force.items() if isinstance(v, (int, float)) and v > 0}
-    return {**({"drives": force} if force else {}), "motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
+    points = {str(m.get("name")): p for m in ex.get("motions") or [] if isinstance(m, dict) and isinstance(p := (m.get("cad") or {}).get("point_mm"), list)
+              and len(p) == 3 and all(isinstance(v, (int, float)) for v in p)}
+    return {**({"drives": force} if force else {}), **({"points": points} if points else {}), "motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
                         for m in ex.get("motions") or [] if isinstance(m, dict) and isinstance(m.get("cad"), dict)},
             "steps": {str(s.get("n")): [s.get("to"), s.get("to_cad"), s.get("motion"), s.get("operation")]
                       for s in ex.get("steps") or [] if isinstance(s, dict) and "to_cad" in s}}
@@ -2533,7 +2588,8 @@ def chat(mdir: Path, md: Path, model: str, r: str, log, interactive: bool, lock,
     if proceed and not (reply or "").strip() and not (rd / "DONE").exists() and \
             (chat_rows(md, r) or [{}])[-1].get("who") != "person":
         (rd / "DONE").write_text(ENDED, encoding="utf-8")
-    if reply and reply.strip() and not (rd / "DONE").exists() and (chat_rows(md, r) or [{}])[-1].get("who") != "person":
+    last = (chat_rows(md, r) or [{}])[-1]  # words whose session was stopped are still the last: the same words go on, other words take their place
+    if reply and reply.strip() and not (rd / "DONE").exists() and (last.get("who"), last.get("text")) != ("person", reply.strip()):
         chat_log(md, r, "person", reply.strip(), f"chat{r}", via="--reply")
     while not (rd / "DONE").exists():
         rows = chat_rows(md, r)
@@ -2811,7 +2867,7 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
     if getattr(a, "fix", None) and state(md) != "chat0":
         print(f"--fix is for a CAD that waits to be accepted (round 0); {mdir.name} / {a.model} is at: {state(md)}.")
         return 1
-    if a.reply and not is_chat(state(md)):
+    if a.reply and not is_chat(state(md)) and not (a.retry and state(md) == "failed0"):
         print(f"--reply is for a live interview; {mdir.name} / {a.model} is at: {state(md)}.")
         return 1
     retry, seen = a.retry, None
@@ -2841,14 +2897,15 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
             if not retry:
                 print(f"{st}: see logs; add --retry to try again.")
                 return 1
-            retry, seen = False, None
+            retry, seen, words = False, None, a.reply
+            a.reply = None
             if st == "failed0" and at_limit(md):
-                more0(mdir, md, a.model, log)
+                more0(mdir, md, a.model, log, words)
             elif st == "failed0":
                 old = mdir / "_old" / f"{a.model}_failed_round0_{stamp()}"
                 RI.move_aside(md, old)
                 md.mkdir()
-                first(mdir, md, a.model, log, photo)
+                first(mdir, md, a.model, log, photo, words)
             elif st == "failedprep1":
                 RI.rename_logs(md, "prep1")
                 RI.set_aside(md, list(QUESTIONNAIRES), "unfinished")

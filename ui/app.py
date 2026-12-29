@@ -37,6 +37,7 @@ import bom as BOM  # noqa: E402
 import bundle as BUNDLE  # noqa: E402
 import cadfile as CADFILE  # noqa: E402
 import cadpage as CADPAGE  # noqa: E402
+import changes  # noqa: E402
 import given as GIVEN  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
@@ -521,7 +522,8 @@ class Job:
         self.lines: deque[str] = deque(maxlen=400)
         self.reader: threading.Thread | None = None
         self.closed = False  # no command starts any more: SHAPE is being updated
-        self.ended: dict = {}  # project -> how the last command the autopilot started there ended
+        self.ended: dict = {}  # project -> how the last command the autopilot or the queue of changes started there ended
+        self.spec: dict = {}  # what the last command was asked for
         self.over = (None, 0.0)  # the project of the last command and when it ended
 
     def busy(self) -> bool:
@@ -541,13 +543,13 @@ class Job:
             return {**self.info, "running": running, "exit": exit_code, "result": result, "tail": lines[-120:]}
 
     def start(self, project: Path, stage: str, module: str | None, extra: list[str], by: str | None = None, parallel: int | None = None,
-              by_model: str | None = None) -> dict:
+              by_model: str | None = None, queue: bool = False) -> dict:
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("another command is running")
             if self.closed:
                 raise RuntimeError("SHAPE is being updated")
-            words = None
+            words, self.spec = None, {"args": list(extra), "parallel": parallel, "by_model": by_model}
             if "--reply" in extra[:-1] and len(extra[extra.index("--reply") + 1]) > LONG:  # Windows refuses a command line over 32767 characters
                 i = extra.index("--reply")
                 words, extra = extra[i + 1], extra[:i] + ["--reply-stdin"] + extra[i + 2:]
@@ -561,10 +563,12 @@ class Job:
             if words is not None:
                 self.proc.stdin.write(words)
                 self.proc.stdin.close()
-            self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}),
+            self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}), **({"queue": True} if queue else {}),
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
             self.reader = threading.Thread(target=self._read, args=(self.proc, self.info, project), daemon=True)
             self.reader.start()
+        if not queue:
+            QUEUE.began(project, stage, self.spec["args"])
         return self.state()
 
     def _read(self, proc: subprocess.Popen, info: dict, project: Path) -> None:
@@ -572,7 +576,7 @@ class Job:
             self.lines.append(line.rstrip("\n"))
         proc.wait()
         self.over = (project, time.time())
-        if info.get("by") == auto.NAME:
+        if info.get("by") == auto.NAME or info.get("queue"):
             self.ended[info["project"]] = {"since": info["since"], **{k: v for k, v in self.state().items() if k in ("exit", "result", "tail")}}
 
     def stop(self) -> None:
@@ -646,7 +650,8 @@ def picked_name(query: dict) -> str:
     return name
 
 
-AUTO = auto.Autopilot(type("Viewer", (), {"__getattr__": lambda _, name: globals()[name]})())
+VIEWER = type("Viewer", (), {"__getattr__": lambda _, name: globals()[name]})()
+AUTO, QUEUE = auto.Autopilot(VIEWER), changes.Queue(VIEWER)
 
 
 GET_FILE = "to_get.json"  # <project>/to_get.json: what the person decided about the maker's CAD files that only a person can download
@@ -1662,6 +1667,7 @@ class Handler(BaseHTTPRequestHandler):
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
                               "received": came, "autopilot": None if came else AUTO.shown(root), "did": [] if came else AUTO.told(root), "machine": machine(),
+                              "queue": None if came or is_example(root) or CFG.read_only else QUEUE.shown(root),
                               "live": None if came else live_of(root), "agent": agent_of(root), **extensions_of(root)})
         self.fail(404, "not found")
 
@@ -1710,6 +1716,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and parts == ["api", "chat"]:
             return self.json(helper(None, json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "stop"]:
+            if JOB.info.get("project"):
+                QUEUE.hold(project_dir(JOB.info["project"]))
             JOB.stop()
             if (name := JOB.info.get("project")) and not JOB.state()["running"]:
                 fresh_status(project_dir(name))
@@ -1775,6 +1783,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
         if method == "POST" and what == "move":
             return self.json(try_places(root, json.loads(self.body() or b"{}")))
+        if method == "PUT" and what == "queue":
+            if is_example(root):
+                return self.fail(403, "This is an example: it takes no changes.")
+            return self.json(QUEUE.change(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "autopilot":
             return self.json(AUTO.change(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for the product of one part: the next CAD round uses it

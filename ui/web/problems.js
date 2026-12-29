@@ -53,7 +53,13 @@
       x.state = "running";
       redraw();
       const after = x.stage !== "concept" && x.args[0] === "--reply" && items.some((y) => y.stage === "concept" && y.state === "sent");
-      if (!(await A.run(x.stage, x.module, after ? ["--reply", AFTER + x.args[1]].concat(x.args.slice(2)) : x.args))) { x.state = "refused"; batch.why = "The change for " + x.ids.join(", ") + " was not started."; break; }
+      const send = () => A.run(x.stage, x.module, after ? ["--reply", AFTER + x.args[1]].concat(x.args.slice(2)) : x.args);
+      let went = await send();
+      while (!went && !batch.stop && (await A.refresh(), A.busy())) {  // the queue of changes went first
+        while (A.busy()) await pause(2000);
+        went = await send();
+      }
+      if (!went) { x.state = "refused"; batch.why = "The change for " + x.ids.join(", ") + " was not started."; break; }
       await pause(1500);
       while (A.busy()) await pause(2000);
       const j = S.job || {};

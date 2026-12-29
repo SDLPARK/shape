@@ -14,7 +14,7 @@ from pathlib import Path
 import bundle as B
 
 MAX_FILE, MAX_ALL = 2 * 1024 ** 2, 40 * 1024 ** 2
-PICK = ("project.json", "decisions.jsonl", "autopilot.json", "agent.json", "requests.json", "logs/*.log", "logs/*.jsonl",
+PICK = ("project.json", "decisions.jsonl", "autopilot.json", "change_queue.json", "agent.json", "requests.json", "logs/*.log", "logs/*.jsonl",
         "concept/logs/*.json", "concept/logs/*.log", "concept/logs/*_last_message.txt", "modules/*/*/logs/*_run.json",
         "modules/*/*/logs/*.log", "modules/*/*/logs/session.json", "modules/*/*/state.json", "system/*.json", "system/logs/*.log",
         "system/diagnosis/*.json")
